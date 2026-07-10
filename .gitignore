@@ -1,0 +1,6 @@
+# Archives and huge data
+*.zip
+dataset_RGB_convection_3h_2021_2024/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
