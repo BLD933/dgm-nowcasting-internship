@@ -1,3 +1,4 @@
 - commit 01: Initial commit: project workspace structure and .gitignore
 - commit 02: docs: add initial internship notes and planning
 - commit 03: data: setup directory structure for convection dataset pipeline
+- commit 04: feat(prednet): initialize prednet_project directory and core modules
