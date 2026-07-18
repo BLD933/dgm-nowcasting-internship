@@ -3,3 +3,4 @@
 - commit 03: data: setup directory structure for convection dataset pipeline
 - commit 04: feat(prednet): initialize prednet_project directory and core modules
 - commit 05: feat(prednet): implement data loader for satellite convection sequences
+- commit 06: feat(prednet): add PyTorch model definition for ConvLSTM cell
