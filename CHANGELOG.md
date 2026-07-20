@@ -4,3 +4,4 @@
 - commit 04: feat(prednet): initialize prednet_project directory and core modules
 - commit 05: feat(prednet): implement data loader for satellite convection sequences
 - commit 06: feat(prednet): add PyTorch model definition for ConvLSTM cell
+- commit 07: feat(prednet): integrate predictive coding layers and loss functions
