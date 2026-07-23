@@ -6,3 +6,4 @@
 - commit 06: feat(prednet): add PyTorch model definition for ConvLSTM cell
 - commit 07: feat(prednet): integrate predictive coding layers and loss functions
 - commit 08: refactor(prednet): optimize forward pass and tensor batching
+- commit 09: test(prednet): add unit tests for custom loss computation
