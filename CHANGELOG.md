@@ -9,3 +9,4 @@
 - commit 09: test(prednet): add unit tests for custom loss computation
 - commit 10: feat(prednet): add validation metrics (PSNR, SSIM, MSE)
 - commit 11: chore(prednet): add configuration YAML for training hyperparameters
+- commit 12: feat(prednet): implement model checkpointing and early stopping
