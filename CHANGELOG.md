@@ -12,3 +12,4 @@
 - commit 12: feat(prednet): implement model checkpointing and early stopping
 - commit 13: fix(prednet): fix memory leak during multi-GPU gradient accumulation
 - commit 14: experiment: generate baseline convection forecast visualizations
+- commit 15: docs: setup engineering report outline and typography
