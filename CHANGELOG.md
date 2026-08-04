@@ -13,3 +13,4 @@
 - commit 13: fix(prednet): fix memory leak during multi-GPU gradient accumulation
 - commit 14: experiment: generate baseline convection forecast visualizations
 - commit 15: docs: setup engineering report outline and typography
+- commit 16: docs(report): add abstract, introduction and problem formulation
