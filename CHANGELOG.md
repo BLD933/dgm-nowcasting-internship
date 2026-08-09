@@ -16,3 +16,4 @@
 - commit 16: docs(report): add abstract, introduction and problem formulation
 - commit 17: docs(report): document data preprocessing and satellite imagery cleaning
 - commit 18: docs(report): write literature review on predictive coding architectures
+- commit 19: feat(pipeline): add inference script for rapid sequence forecasting
