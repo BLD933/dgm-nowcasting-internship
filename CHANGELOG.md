@@ -19,3 +19,4 @@
 - commit 19: feat(pipeline): add inference script for rapid sequence forecasting
 - commit 20: docs(report): summarize preliminary experiment results and ablation study
 - commit 21: docs: draft engineering_report_v2 with updated experimental analysis
+- commit 22: docs(v2): refine methodology and architectural diagrams
