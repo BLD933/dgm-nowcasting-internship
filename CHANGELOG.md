@@ -22,3 +22,4 @@
 - commit 22: docs(v2): refine methodology and architectural diagrams
 - commit 23: docs(v2): include error analysis and failure mode case studies
 - commit 24: refactor(report): polish technical presentation and IEEE styling
+- commit 25: docs(v2): add discussion on operational deployment constraints
