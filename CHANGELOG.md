@@ -24,3 +24,4 @@
 - commit 24: refactor(report): polish technical presentation and IEEE styling
 - commit 25: docs(v2): add discussion on operational deployment constraints
 - commit 26: docs: finalize conclusion, future research directions, and appendices
+- commit 27: chore: final polish of internship codebase and report assets
