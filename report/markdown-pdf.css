@@ -1,0 +1,503 @@
+/* Hide auto-injected pandoc title header */
+#title-block-header, header#title-block-header {
+  display: none !important;
+}
+
+/* ============ Cover Page (EHTP Standard Academic Style - Solid Colors) ============ */
+.cover-page {
+  box-sizing: border-box;
+  height: 258mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  page-break-after: always;
+  break-after: page;
+  padding: 4mm 2mm 8mm 2mm;
+  text-align: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.cover-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8mm;
+}
+
+.cover-header img.ehtp-logo {
+  max-height: 85px;
+  width: auto;
+  box-shadow: none;
+  border-radius: 0;
+  margin: 0;
+}
+
+.cover-header img.dmn-logo, .cover-header img.dgm-logo {
+  max-height: 85px;
+  width: auto;
+  box-shadow: none;
+  border-radius: 0;
+  margin: 0;
+}
+
+.cover-header-center {
+  text-align: center;
+  line-height: 1.35;
+}
+
+.cover-header-center .kingdom {
+  font-size: 10pt;
+  font-weight: 700;
+  color: #1e3a8a;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cover-header-center .ministry {
+  font-size: 9pt;
+  color: #475569;
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+.cover-header-center .school {
+  font-size: 11.5pt;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 3px;
+}
+
+.cover-header-center .dept {
+  font-size: 9pt;
+  color: #334155;
+  font-weight: 600;
+  margin-top: 1px;
+}
+
+.cover-divider {
+  border: none;
+  height: 2.5px;
+  background: #1e3a8a;
+  width: 100%;
+  margin: 0;
+}
+
+.cover-center-block {
+  margin: 8mm 0;
+  padding: 11mm 8mm;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 6px solid #1e3a8a;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.cover-doc-type {
+  font-size: 14.5pt;
+  font-weight: 800;
+  color: #1e3a8a;
+  margin-bottom: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cover-main-title {
+  font-size: 20pt;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+  margin: 10px auto;
+  max-width: 98%;
+}
+
+.cover-main-subtitle {
+  font-size: 12pt;
+  font-weight: 500;
+  color: #475569;
+  font-style: italic;
+  margin-top: 10px;
+  line-height: 1.4;
+}
+
+.cover-period-box {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 10.5pt;
+  color: #1e3a8a;
+  margin: 4mm 0 6mm 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.cover-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  text-align: left;
+  margin-bottom: 6mm;
+}
+
+.cover-meta-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+}
+
+.cover-meta-card h4 {
+  font-size: 11pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #1e3a8a;
+  margin: 0 0 8px 0;
+  border-bottom: 1.5px solid #e2e8f0;
+  padding-bottom: 5px;
+}
+
+.cover-meta-card p {
+  margin: 4px 0;
+  font-size: 10.5pt;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.cover-year-block {
+  text-align: center;
+  font-size: 11.5pt;
+  font-weight: 700;
+  color: #334155;
+  border-top: 1.5px solid #cbd5e1;
+  padding-top: 8px;
+  letter-spacing: 0.05em;
+}
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 12.5pt;
+  line-height: 1.8;
+  color: #1e293b;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 8px;
+}
+
+::selection { background: #dbeafe; }
+
+/* ============ Headings (Solid Colors) ============ */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  break-after: avoid;
+}
+
+h1 {
+  font-size: 30pt;
+  margin: 0 0 22px;
+  color: #0f172a;
+}
+
+h2 {
+  font-size: 20pt;
+  margin: 38px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #cbd5e1;
+  position: relative;
+  color: #0f172a;
+}
+h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 64px;
+  height: 2.5px;
+  background: #1e3a8a;
+}
+
+h3 { font-size: 16pt; margin: 30px 0 12px; color: #1e3a8a; }
+h4 { font-size: 13.5pt; margin: 24px 0 10px; color: #0f172a; }
+p  { margin: 0 0 14px; }
+
+/* ============ Blockquote ============ */
+blockquote {
+  margin: 22px 0;
+  padding: 16px 22px;
+  border-left: 5px solid #1e3a8a;
+  background: #f1f5f9;
+  border-radius: 0 8px 8px 0;
+  color: #0f172a;
+  font-size: 12.5pt;
+  break-inside: avoid;
+}
+blockquote p:last-child { margin-bottom: 0; }
+
+/* ============ Math & Formulas ============ */
+.math-block {
+  margin: 18px 0 22px;
+  padding: 16px 22px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 5px solid #1e3a8a;
+  border-radius: 6px;
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', Georgia, serif;
+  font-size: 12.5pt;
+  line-height: 2.0;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  break-inside: avoid;
+}
+
+.math-block .eq-row {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 6px 0;
+}
+
+.math-block i, em.var {
+  font-style: italic;
+  font-family: inherit;
+}
+
+.math-inline {
+  font-family: 'Cambria Math', 'STIX Two Math', 'Latin Modern Math', 'Times New Roman', Georgia, serif;
+  font-style: italic;
+  font-size: 12pt;
+}
+
+/* ============ Code ============ */
+code {
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  font-size: 11pt;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #be185d;
+}
+
+pre {
+  background: #0d1117;
+  color: #e6edf3;
+  padding: 18px 22px;
+  border-radius: 10px;
+  overflow-x: auto;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+  break-inside: avoid;
+}
+pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: 10.5pt;
+}
+
+/* ============ Tables ============ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 22px 0;
+  font-size: 11pt;
+  break-inside: avoid;
+}
+thead th {
+  background: #0f172a;
+  color: #f8fafc;
+  font-weight: 700;
+  text-align: left;
+  padding: 11px 14px;
+  border: none;
+  font-size: 11.5pt;
+}
+tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
+}
+tbody tr:nth-child(even) { background: #f8fafc; }
+
+/* ============ Images & figures ============ */
+img {
+  display: block;
+  max-width: 100%;
+  margin: 22px auto;
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+}
+figcaption, em.caption {
+  display: block;
+  text-align: center;
+  font-size: 10.5pt;
+  font-style: italic;
+  color: #64748b;
+  margin-top: -8px;
+  margin-bottom: 20px;
+}
+
+/* ============ Lists, links, hr ============ */
+ul, ol { padding-left: 24px; margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+li::marker { color: #1e3a8a; font-weight: 700; }
+
+a { color: #1e3a8a; text-decoration: none; border-bottom: 1px solid #cbd5e1; }
+
+hr {
+  border: none;
+  border-top: 1px solid #cbd5e1;
+  margin: 34px 0;
+}
+
+strong { color: #0f172a; }
+
+/* ============ Acknowledgments Page ============ */
+.acknowledgments-page {
+  page-break-before: always;
+  break-before: page;
+  page-break-after: always;
+  break-after: page;
+  padding-top: 15mm;
+  padding-bottom: 20mm;
+}
+
+.acknowledgments-page h2 {
+  font-size: 22pt;
+  margin-bottom: 26px;
+  color: #0f172a;
+}
+
+.acknowledgments-page p {
+  font-size: 13pt;
+  line-height: 1.9;
+  margin-bottom: 20px;
+  color: #334155;
+}
+
+/* ============ Abstract Page ============ */
+.abstract-page {
+  page-break-before: always;
+  break-before: page;
+  page-break-after: always;
+  break-after: page;
+  padding-top: 10mm;
+  padding-bottom: 10mm;
+}
+
+.abstract-page h2 {
+  font-size: 24pt;
+  font-weight: 800;
+  margin-top: 0;
+  margin-bottom: 24px;
+  color: #0f172a;
+  border-bottom: 2.5px solid #1e3a8a;
+  padding-bottom: 8px;
+}
+
+.abstract-page p {
+  font-size: 13pt;
+  line-height: 1.9;
+  margin-bottom: 24px;
+  color: #334155;
+  text-align: justify;
+}
+
+.abstract-keywords {
+  font-size: 12pt;
+  line-height: 1.7;
+  color: #1e3a8a;
+  margin-top: 20px;
+  padding: 14px 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #1e3a8a;
+  border-radius: 6px;
+  font-style: normal;
+}
+
+/* ============ Table of Contents (Dedicated Page with Larger Font) ============ */
+.toc-page {
+  page-break-before: always;
+  break-before: page;
+  page-break-after: always;
+  break-after: page;
+  padding-top: 2mm;
+  padding-bottom: 4mm;
+}
+
+.toc-container h2 {
+  font-size: 21pt;
+  font-weight: 800;
+  color: #0f172a;
+  border-bottom: 2.5px solid #1e3a8a;
+  padding-bottom: 8px;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.toc-list {
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+
+.toc-item {
+  font-size: 12.5pt;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 8px;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: baseline;
+}
+
+.toc-item a {
+  color: #0f172a;
+  text-decoration: none;
+  border-bottom: none;
+}
+
+.toc-item a:hover {
+  color: #1e3a8a;
+}
+
+.toc-number {
+  color: #1e3a8a;
+  font-weight: 800;
+  margin-right: 8px;
+  min-width: 22px;
+}
+
+.toc-subitem {
+  font-size: 11pt;
+  font-weight: 500;
+  color: #475569;
+  margin-left: 30px;
+  margin-bottom: 2px;
+  list-style: none;
+}
+
+.toc-subnumber {
+  color: #64748b;
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+/* ============ Print pagination ============ */
+h2 { break-before: auto; }
+table, pre, blockquote, figure { page-break-inside: avoid; }
+.page-break { page-break-before: always; break-before: page; }

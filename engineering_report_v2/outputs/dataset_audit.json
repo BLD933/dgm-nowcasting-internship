@@ -1,0 +1,61 @@
+{
+  "archive": "/home/bld/internship/dataset_RGB_convection_3h_2021_2024.zip",
+  "total_png": 7525,
+  "splits": [
+    {
+      "split": "raw",
+      "frames": 3808,
+      "first": "2020-09-01T12:00:00",
+      "last": "2024-09-07T18:00:00",
+      "unique_days": 1401,
+      "utc_hours": {
+        "12": 1267,
+        "15": 1271,
+        "18": 1270
+      },
+      "frames_per_day": {
+        "1_frames": 130,
+        "2_frames": 135,
+        "3_frames": 1136
+      }
+    },
+    {
+      "split": "train_seg",
+      "frames": 2691,
+      "first": "2021-01-01T12:00:00",
+      "last": "2023-12-31T18:00:00",
+      "unique_days": 1028,
+      "utc_hours": {
+        "12": 894,
+        "15": 899,
+        "18": 898
+      },
+      "frames_per_day": {
+        "1_frames": 129,
+        "2_frames": 135,
+        "3_frames": 764
+      }
+    },
+    {
+      "split": "test_seg",
+      "frames": 1026,
+      "first": "2024-01-01T12:00:00",
+      "last": "2024-12-07T18:00:00",
+      "unique_days": 342,
+      "utc_hours": {
+        "12": 342,
+        "15": 342,
+        "18": 342
+      },
+      "frames_per_day": {
+        "3_frames": 342
+      }
+    }
+  ],
+  "segmented_total": 3717,
+  "raw_total": 3808,
+  "not_segmented": 91,
+  "corrupt_files": [
+    "prod_2022-09-04T12-00-00.000Z.png  (OSError)"
+  ]
+}

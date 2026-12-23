@@ -1,0 +1,36 @@
+{
+  "environment": {
+    "torch": "2.14.0+cpu",
+    "device": "cpu",
+    "gpu": null,
+    "total_vram_gb": null
+  },
+  "config": {
+    "seq_len": 4,
+    "pred_len": 4,
+    "image": [
+      256,
+      256
+    ],
+    "batch": 1,
+    "train_batch": 8
+  },
+  "models": {
+    "convlstm": {
+      "params": 488451,
+      "inference_batch1": {
+        "median_ms": 4676.57715400037,
+        "min_ms": 3678.509180999754,
+        "max_ms": 6358.827951999956
+      }
+    },
+    "prednet": {
+      "params": 13208339,
+      "inference_batch1": {
+        "median_ms": 9500.093423999715,
+        "min_ms": 8357.02931600008,
+        "max_ms": 11270.67097500003
+      }
+    }
+  }
+}

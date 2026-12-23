@@ -1,0 +1,124 @@
+[{"stream_name":"stderr","time":7.327186911,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.327841375,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.327846213,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.32784923,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.944759913,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.944804027,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.944810056,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.9448145100000005,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":14.658857617,"data":"python       3.12.13\n"}
+,{"stream_name":"stdout","time":14.658911286,"data":"torch        2.10.0+cu128\n"}
+,{"stream_name":"stdout","time":14.658916828,"data":"device       cuda\n"}
+,{"stream_name":"stdout","time":14.65892216,"data":"gpu          Tesla T4\n"}
+,{"stream_name":"stdout","time":14.658926963999999,"data":"capability   (7, 5)\n"}
+,{"stream_name":"stdout","time":14.658931494,"data":"total VRAM   14.56 GiB\n"}
+,{"stream_name":"stdout","time":14.658935905,"data":"platform     Linux-6.12.90+-x86_64-with-glibc2.35\n"}
+,{"stream_name":"stdout","time":14.814548314,"data":"ConvLSTM params  488,451\n"}
+,{"stream_name":"stdout","time":14.814586884,"data":"PredNet  params  13,208,339\n"}
+,{"stream_name":"stdout","time":14.814592726,"data":"parameter counts match the report\n"}
+,{"stream_name":"stderr","time":41.542781888,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":41.542810386,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":41.542817051,"data":"  File \"/usr/local/lib/python3.12/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":41.542960539,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":41.542992018,"data":"  File \"/usr/local/lib/python3.12/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":41.543168929,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":41.543660107,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":41.543675478,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":41.543680586,"data":"Exception encountered at \"In [3]\":\n"}
+,{"stream_name":"stderr","time":41.543685223,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":41.543689601,"data":"OutOfMemoryError                          Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":41.543694018,"data":"/tmp/ipykernel_23/2093791373.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":41.543698473,"data":"     88         torch.cuda.empty_cache()\n"}
+,{"stream_name":"stderr","time":41.5437028,"data":"     89         m_fp32 = PredNet() if name == \"prednet\" else ConvLSTM()\n"}
+,{"stream_name":"stderr","time":41.543707143,"data":"---\u003e 90         entry[\"train_fp32\"] = time_training_step(m_fp32, xb, yb, amp=False)\n"}
+,{"stream_name":"stderr","time":41.543721212,"data":"     91         del m_fp32\n"}
+,{"stream_name":"stderr","time":41.543724844,"data":"     92         torch.cuda.empty_cache()\n"}
+,{"stream_name":"stderr","time":41.543728374,"data":"\n"}
+,{"stream_name":"stderr","time":41.543731686,"data":"/tmp/ipykernel_23/2093791373.py in time_training_step(model, x, y, amp, iters, batch)\n"}
+,{"stream_name":"stderr","time":41.543735491,"data":"     43         t0 = time.perf_counter()\n"}
+,{"stream_name":"stderr","time":41.543738569,"data":"     44         opt.zero_grad(set_to_none=True)\n"}
+,{"stream_name":"stderr","time":41.543741766,"data":"---\u003e 45         pred = m(xa, pred_frames=ya.shape[1])\n"}
+,{"stream_name":"stderr","time":41.543745126,"data":"     46         w = torch.where(ya \u003e 0.05, 25.0, 1.0)\n"}
+,{"stream_name":"stderr","time":41.543748459,"data":"     47         loss = (w * (pred.float() - ya.float()) ** 2).mean()\n"}
+,{"stream_name":"stderr","time":41.543752274,"data":"\n"}
+,{"stream_name":"stderr","time":41.543755231,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _wrapped_call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543758916,"data":"   1774             return self._compiled_call_impl(*args, **kwargs)  # type: ignore[misc]\n"}
+,{"stream_name":"stderr","time":41.543762041,"data":"   1775         else:\n"}
+,{"stream_name":"stderr","time":41.543765331,"data":"-\u003e 1776             return self._call_impl(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543768941,"data":"   1777 \n"}
+,{"stream_name":"stderr","time":41.543772384,"data":"   1778     # torchrec tests the code consistency with the following code\n"}
+,{"stream_name":"stderr","time":41.543775857,"data":"\n"}
+,{"stream_name":"stderr","time":41.543778954,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543782504,"data":"   1785                 or _global_backward_pre_hooks or _global_backward_hooks\n"}
+,{"stream_name":"stderr","time":41.543786058,"data":"   1786                 or _global_forward_hooks or _global_forward_pre_hooks):\n"}
+,{"stream_name":"stderr","time":41.543789904,"data":"-\u003e 1787             return forward_call(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543793614,"data":"   1788 \n"}
+,{"stream_name":"stderr","time":41.543797119,"data":"   1789         result = None\n"}
+,{"stream_name":"stderr","time":41.543800689,"data":"\n"}
+,{"stream_name":"stderr","time":41.543804186,"data":"/tmp/ipykernel_23/1783922024.py in forward(self, x, pred_frames)\n"}
+,{"stream_name":"stderr","time":41.543807983,"data":"     46             for layer in range(self.num_layers):\n"}
+,{"stream_name":"stderr","time":41.543811533,"data":"     47                 inp = frame if layer == 0 else states[layer - 1][0]\n"}
+,{"stream_name":"stderr","time":41.543815102,"data":"---\u003e 48                 _, states[layer] = self.cells[layer](inp, states[layer])\n"}
+,{"stream_name":"stderr","time":41.543820159,"data":"     49             outputs.append(self.output_conv(states[-1][0]))\n"}
+,{"stream_name":"stderr","time":41.543823846,"data":"     50         return torch.stack(outputs, dim=1)[:, -pred_frames:]\n"}
+,{"stream_name":"stderr","time":41.543827632,"data":"\n"}
+,{"stream_name":"stderr","time":41.543831169,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _wrapped_call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543834857,"data":"   1774             return self._compiled_call_impl(*args, **kwargs)  # type: ignore[misc]\n"}
+,{"stream_name":"stderr","time":41.543842606,"data":"   1775         else:\n"}
+,{"stream_name":"stderr","time":41.543846236,"data":"-\u003e 1776             return self._call_impl(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543850275,"data":"   1777 \n"}
+,{"stream_name":"stderr","time":41.543853776,"data":"   1778     # torchrec tests the code consistency with the following code\n"}
+,{"stream_name":"stderr","time":41.543857596,"data":"\n"}
+,{"stream_name":"stderr","time":41.543861287,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543865538,"data":"   1785                 or _global_backward_pre_hooks or _global_backward_hooks\n"}
+,{"stream_name":"stderr","time":41.543869489,"data":"   1786                 or _global_forward_hooks or _global_forward_pre_hooks):\n"}
+,{"stream_name":"stderr","time":41.543873228,"data":"-\u003e 1787             return forward_call(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543877118,"data":"   1788 \n"}
+,{"stream_name":"stderr","time":41.543880833,"data":"   1789         result = None\n"}
+,{"stream_name":"stderr","time":41.543884393,"data":"\n"}
+,{"stream_name":"stderr","time":41.543887873,"data":"/tmp/ipykernel_23/1783922024.py in forward(self, x, state)\n"}
+,{"stream_name":"stderr","time":41.543891574,"data":"     12     def forward(self, x, state):\n"}
+,{"stream_name":"stderr","time":41.543895214,"data":"     13         h, c = state\n"}
+,{"stream_name":"stderr","time":41.543898998,"data":"---\u003e 14         gates = self.conv(torch.cat([x, h], dim=1))\n"}
+,{"stream_name":"stderr","time":41.543903283,"data":"     15         i, f, o, g = gates.chunk(4, dim=1)\n"}
+,{"stream_name":"stderr","time":41.543906679,"data":"     16         i, f, o, g = torch.sigmoid(i), torch.sigmoid(f), torch.sigmoid(o), torch.tanh(g)\n"}
+,{"stream_name":"stderr","time":41.543910574,"data":"\n"}
+,{"stream_name":"stderr","time":41.543913949,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _wrapped_call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543918001,"data":"   1774             return self._compiled_call_impl(*args, **kwargs)  # type: ignore[misc]\n"}
+,{"stream_name":"stderr","time":41.543922438,"data":"   1775         else:\n"}
+,{"stream_name":"stderr","time":41.543926674,"data":"-\u003e 1776             return self._call_impl(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543930349,"data":"   1777 \n"}
+,{"stream_name":"stderr","time":41.543933876,"data":"   1778     # torchrec tests the code consistency with the following code\n"}
+,{"stream_name":"stderr","time":41.543937511,"data":"\n"}
+,{"stream_name":"stderr","time":41.543941169,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py in _call_impl(self, *args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543944849,"data":"   1785                 or _global_backward_pre_hooks or _global_backward_hooks\n"}
+,{"stream_name":"stderr","time":41.543948618,"data":"   1786                 or _global_forward_hooks or _global_forward_pre_hooks):\n"}
+,{"stream_name":"stderr","time":41.543952544,"data":"-\u003e 1787             return forward_call(*args, **kwargs)\n"}
+,{"stream_name":"stderr","time":41.543956211,"data":"   1788 \n"}
+,{"stream_name":"stderr","time":41.543959743,"data":"   1789         result = None\n"}
+,{"stream_name":"stderr","time":41.543963274,"data":"\n"}
+,{"stream_name":"stderr","time":41.543966745,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/conv.py in forward(self, input)\n"}
+,{"stream_name":"stderr","time":41.543974456,"data":"    551 \n"}
+,{"stream_name":"stderr","time":41.543978053000004,"data":"    552     def forward(self, input: Tensor) -\u003e Tensor:\n"}
+,{"stream_name":"stderr","time":41.543982771,"data":"--\u003e 553         return self._conv_forward(input, self.weight, self.bias)\n"}
+,{"stream_name":"stderr","time":41.543986493,"data":"    554 \n"}
+,{"stream_name":"stderr","time":41.543989915,"data":"    555 \n"}
+,{"stream_name":"stderr","time":41.543993628,"data":"\n"}
+,{"stream_name":"stderr","time":41.543997125,"data":"/usr/local/lib/python3.12/dist-packages/torch/nn/modules/conv.py in _conv_forward(self, input, weight, bias)\n"}
+,{"stream_name":"stderr","time":41.544000964,"data":"    546             )\n"}
+,{"stream_name":"stderr","time":41.544004646,"data":"    547 \n"}
+,{"stream_name":"stderr","time":41.544008373,"data":"--\u003e 548         return F.conv2d(\n"}
+,{"stream_name":"stderr","time":41.544012073,"data":"    549             input, weight, bias, self.stride, self.padding, self.dilation, self.groups\n"}
+,{"stream_name":"stderr","time":41.544015744,"data":"    550         )\n"}
+,{"stream_name":"stderr","time":41.544019557,"data":"\n"}
+,{"stream_name":"stderr","time":41.544023676,"data":"OutOfMemoryError: CUDA out of memory. Tried to allocate 512.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 116.81 MiB is free. Including non-PyTorch memory, this process has 14.45 GiB memory in use. Of the allocated memory 13.50 GiB is allocated by PyTorch, and 839.27 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)\n"}
+,{"stream_name":"stderr","time":41.544032232,"data":"\n"}
+,{"stream_name":"stderr","time":43.691720069,"data":"/usr/local/lib/python3.12/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":43.691748862,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":43.851931829,"data":"/usr/local/lib/python3.12/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":43.851957266,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":44.466617622,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":44.762211364,"data":"[NbConvertApp] Writing 37669 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":47.090335542,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":47.959595771,"data":"[NbConvertApp] Writing 360546 bytes to __results__.html\n"}
+]

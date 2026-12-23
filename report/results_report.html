@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Model Evaluation Results - PredNet vs ConvLSTM</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 15mm 15mm 15mm 15mm;
+            @top-left {
+                content: "Internship Results: Satellite Convection Prediction";
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                font-size: 8.5pt;
+                color: #64748b;
+            }
+            @top-right {
+                content: "August 2026";
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                font-size: 8.5pt;
+                color: #64748b;
+            }
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                font-size: 8.5pt;
+                color: #64748b;
+            }
+        }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #1e293b;
+            line-height: 1.45;
+            font-size: 9pt;
+        }
+        .header-container {
+            border-bottom: 2px solid #0284c7;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-size: 16pt;
+            color: #0f172a;
+            margin: 0 0 4px 0;
+        }
+        .sub-header {
+            font-size: 9.5pt;
+            color: #475569;
+            margin: 0;
+        }
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 8.5pt;
+            color: #334155;
+            margin-top: 4px;
+        }
+        h2 {
+            font-size: 11pt;
+            color: #0369a1;
+            margin: 10px 0 6px 0;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 3px;
+        }
+        p {
+            margin: 0 0 6px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0 10px 0;
+            font-size: 8pt;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 6px;
+            text-align: center;
+        }
+        th {
+            background-color: #0f172a;
+            color: white;
+            font-weight: 600;
+        }
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .best {
+            font-weight: bold;
+            color: #047857;
+            background-color: #ecfdf5;
+        }
+        .figure-container {
+            text-align: center;
+            margin: 8px 0;
+        }
+        .figure-container img {
+            max-width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+        }
+        .caption {
+            font-size: 7.5pt;
+            color: #64748b;
+            margin-top: 2px;
+            font-style: italic;
+        }
+        .summary-box {
+            background-color: #f0f9ff;
+            border-left: 4px solid #0284c7;
+            padding: 8px 10px;
+            border-radius: 4px;
+            margin: 8px 0;
+        }
+        .summary-box ul {
+            margin: 4px 0 0 0;
+            padding-left: 18px;
+        }
+        .summary-box li {
+            margin-bottom: 3px;
+        }
+        .page-break {
+            page-break-before: always;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE 1 -->
+    <div class="header-container">
+        <h1>Satellite Convection Prediction: Model Evaluation Results</h1>
+        <div class="sub-header">Internship Progress Report — Evaluation of PredNet vs. ConvLSTM Baseline</div>
+        <div class="meta-info">
+            <span><strong>Author:</strong> Mohamed Bouloud</span>
+            <span><strong>Dataset:</strong> Satellite Convection (Morocco, 2021–2024)</span>
+            <span><strong>Evaluation Split:</strong> 2024 Test Set (1,026 frames)</span>
+        </div>
+    </div>
+
+    <h2>1. Overview</h2>
+    <p>
+        This report presents the latest results from the updated evaluation notebook. Both models (<strong>PredNet</strong> and <strong>ConvLSTM</strong>) were evaluated on the 2024 test dataset (1,026 frames) to predict multi-step convective cloud sequences across four 3-hour forecast horizons: <strong>t+1 (3h)</strong>, <strong>t+2 (6h)</strong>, <strong>t+3 (9h)</strong>, and <strong>t+4 (12h)</strong>.
+    </p>
+
+    <h2>2. Quantitative Metrics Table (Updated)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Metric</th>
+                <th>Model</th>
+                <th>t+1 (3h)</th>
+                <th>t+2 (6h)</th>
+                <th>t+3 (9h)</th>
+                <th>t+4 (12h)</th>
+                <th>Key Takeaway</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td rowspan="2"><strong>MSE (↓)</strong></td>
+                <td>ConvLSTM</td>
+                <td class="best">0.015535</td>
+                <td class="best">0.031382</td>
+                <td>0.036121</td>
+                <td>0.050189</td>
+                <td>ConvLSTM competitive at short range (t+1, t+2)</td>
+            </tr>
+            <tr>
+                <td><strong>PredNet</strong></td>
+                <td>0.016382</td>
+                <td>0.034831</td>
+                <td class="best">0.032607</td>
+                <td class="best">0.048157</td>
+                <td class="best">PredNet achieves lower MSE at extended horizons (t+3, t+4)</td>
+            </tr>
+            <tr>
+                <td rowspan="2"><strong>MAE (↓)</strong></td>
+                <td>ConvLSTM</td>
+                <td>0.097659</td>
+                <td class="best">0.149880</td>
+                <td>0.161750</td>
+                <td>0.194407</td>
+                <td>Higher average pixel error at t+1 and t+3, t+4</td>
+            </tr>
+            <tr>
+                <td><strong>PredNet</strong></td>
+                <td class="best">0.090855</td>
+                <td>0.158695</td>
+                <td class="best">0.150239</td>
+                <td class="best">0.189333</td>
+                <td class="best">Lower MAE at t+1, t+3, and t+4</td>
+            </tr>
+            <tr>
+                <td rowspan="2"><strong>PSNR (dB ↑)</strong></td>
+                <td>ConvLSTM</td>
+                <td>18.229</td>
+                <td class="best">15.035</td>
+                <td>14.423</td>
+                <td>12.996</td>
+                <td>Signal degrades below 13.0 dB by t+4</td>
+            </tr>
+            <tr>
+                <td><strong>PredNet</strong></td>
+                <td class="best">18.266</td>
+                <td>14.656</td>
+                <td class="best">14.950</td>
+                <td class="best">13.181</td>
+                <td class="best">Higher PSNR at t+1, t+3, and t+4 (up to +0.53 dB)</td>
+            </tr>
+            <tr>
+                <td rowspan="2"><strong>SSIM (↑)</strong></td>
+                <td>ConvLSTM</td>
+                <td>0.9023</td>
+                <td class="best">0.8501</td>
+                <td>0.8383</td>
+                <td>0.8056</td>
+                <td>Fast boundary blur on long horizons</td>
+            </tr>
+            <tr>
+                <td><strong>PredNet</strong></td>
+                <td class="best">0.9091</td>
+                <td>0.8413</td>
+                <td class="best">0.8498</td>
+                <td class="best">0.8107</td>
+                <td class="best">Higher structural similarity at t+1, t+3, and t+4</td>
+            </tr>
+            <tr>
+                <td rowspan="2"><strong>CSI @ 0.1 (↑)</strong></td>
+                <td>ConvLSTM</td>
+                <td>0.042054</td>
+                <td>0.035513</td>
+                <td>0.035537</td>
+                <td class="best">0.035416</td>
+                <td>Lower storm threat detection on early onset</td>
+            </tr>
+            <tr>
+                <td><strong>PredNet</strong></td>
+                <td class="best">0.055425</td>
+                <td class="best">0.035528</td>
+                <td class="best">0.035567</td>
+                <td>0.035414</td>
+                <td class="best">+31.8% higher storm threat detection score at t+1</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>3. Lead-Time Metric Degradation Curves</h2>
+    <div class="figure-container">
+        <img src="/home/bld/internship/report/figures/cell_8_out_0.png" style="max-height: 52mm;" alt="Metric decay curves">
+        <div class="caption">Figure 1: Updated comparison of MSE Error (left), SSIM Structure (center), and CSI Storm Threat Score (right) over lead times t+1 to t+4.</div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page-break"></div>
+
+    <h2>4. Visual Sequence Comparison (1-to-1 Timestamp Matched)</h2>
+    <p>
+        The updated paired predictor pipeline uses strict 1-to-1 timestamp matching to align raw satellite context with segmented masks. Below is the 5-row visual comparison across +1$ to +4$:
+    </p>
+
+    <div class="figure-container">
+        <img src="/home/bld/internship/report/figures/cell_13_out_1.png" style="max-height: 155mm;" alt="Paired Sequence Predictor">
+        <div class="caption">Figure 2: Row 1 = Raw Satellite Photo; Row 2 = Masked Input; Row 3 = Ground Truth Target; Row 4 = ConvLSTM Prediction; Row 5 = PredNet Prediction. PredNet preserves sharp storm boundaries up to t+4 while ConvLSTM diffuses into a blur.</div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div class="page-break"></div>
+
+    <h2>5. Thermal Colormap & Spatial Error Visualizations</h2>
+    
+    <p><strong>Meteorological Plasma Colormap:</strong> Visualizing convective updraft core intensity (yellow/orange = active convection, purple = ambient):</p>
+    <div class="figure-container">
+        <img src="/home/bld/internship/report/figures/cell_9_out_0.png" style="max-height: 65mm;" alt="Plasma Colormap Comparison">
+        <div class="caption">Figure 3: Thermal heatmap visualization. ConvLSTM intensity rapidly fades, while PredNet preserves convective core strength.</div>
+    </div>
+
+    <p><strong>Spatial Error Heatmaps ($|GT - Prediction|$):</strong> Visualizing spatial error distribution (inferno colormap: dark = low error, bright = high error):</p>
+    <div class="figure-container">
+        <img src="/home/bld/internship/report/figures/cell_10_out_0.png" style="max-height: 65mm;" alt="Spatial Error Heatmaps">
+        <div class="caption">Figure 4: Spatial absolute error distribution. PredNet errors are tightly localized along moving cloud boundaries rather than diffused across the entire field.</div>
+    </div>
+
+    <h2>6. Summary for Mentor Discussion</h2>
+    <div class="summary-box">
+        <ul>
+            <li><strong>Stronger Long-Range Stability:</strong> PredNet outperforms ConvLSTM at extended lead times (+3$ and +4$) across all metrics (MSE, MAE, PSNR, SSIM).</li>
+            <li><strong>Early Storm Warning:</strong> PredNet achieves a <strong>+31.8% higher CSI threat score</strong> at +1$ (0.0554 vs 0.0420), capturing newly developing convective storms much more reliably.</li>
+            <li><strong>Visual Fidelity:</strong> PredNet avoids the over-smoothing blur of ConvLSTM and preserves sharp convective cell morphology.</li>
+            <li><strong>Next Milestone:</strong> With 3-hour pre-training verified against a strong baseline, proceed to fine-tuning on high-frequency 30-minute SEVIRI satellite imagery.</li>
+        </ul>
+    </div>
+
+</body>
+</html>

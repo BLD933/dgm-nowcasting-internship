@@ -1,0 +1,12 @@
+{
+  "id": "mohamedbouloud/nowcast-deployment-profile-t4",
+  "title": "Nowcast Deployment Profile T4",
+  "code_file": "profile_t4.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": []
+}

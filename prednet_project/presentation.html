@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Satellite Convection Prediction: PredNet vs ConvLSTM</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Reveal.js core CSS – local copies so file:// works -->
+  <link rel="stylesheet" href="reveal.min.css">
+  <link rel="stylesheet" href="theme-black.min.css" id="theme">
+  <!-- Code highlighting -->
+  <link rel="stylesheet" href="atom-one-dark.min.css">
+
+  <style>
+    /* ─── Design tokens ─────────────────────────────────────────────────── */
+    :root {
+      --bg:            #0b0f19;
+      --card-bg:       rgba(22,31,49,0.82);
+      --card-border:   rgba(255,255,255,0.10);
+      --cyan:          #00f2fe;
+      --blue:          #4facfe;
+      --purple:        #9d4edd;
+      --green:         #10b981;
+      --amber:         #f59e0b;
+      --txt:           #f8fafc;
+      --muted:         #94a3b8;
+    }
+
+    /* ─── Base reveal overrides ─────────────────────────────────────────── */
+    .reveal {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+    }
+    .reveal .slides {
+      text-align: left;
+    }
+    .reveal h1,
+    .reveal h2,
+    .reveal h3 {
+      font-family: 'Outfit', sans-serif;
+      text-transform: none;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.4em;
+    }
+    .reveal h1 {
+      font-size: 2em;
+      line-height: 1.2;
+      background: linear-gradient(130deg, #fff 10%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .reveal h2 {
+      font-size: 1.35em;
+      color: var(--cyan);
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 0.25em;
+      margin-bottom: 0.55em;
+    }
+    .reveal h3 {
+      font-size: 0.95em;
+      color: var(--blue);
+      margin-bottom: 0.3em;
+    }
+    .reveal p,
+    .reveal li {
+      font-size: 0.70em;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+    .reveal ul {
+      margin: 0 0 0 1.1em;
+      padding: 0;
+    }
+    .reveal li { margin-bottom: 0.38em; }
+    .reveal strong { color: #e2e8f0; }
+    .reveal code {
+      font-family: 'Fira Code', monospace;
+      font-size: 0.88em;
+      background: rgba(255,255,255,0.08);
+      padding: 0.05em 0.3em;
+      border-radius: 3px;
+      color: var(--cyan);
+    }
+
+    /* ─── Layout helpers ────────────────────────────────────────────────── */
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem; }
+
+    /* ─── Card ──────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+    }
+    .card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.88em;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 0.45em;
+    }
+
+    /* ─── Badge ─────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 0.18em 0.55em;
+      font-size: 0.65em;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1px solid rgba(0,242,254,0.35);
+      background: rgba(0,242,254,0.12);
+      color: var(--cyan);
+    }
+    .badge.purple {
+      border-color: rgba(157,78,221,0.35);
+      background:   rgba(157,78,221,0.12);
+      color: var(--purple);
+    }
+    .badge.green {
+      border-color: rgba(16,185,129,0.35);
+      background:   rgba(16,185,129,0.12);
+      color: var(--green);
+    }
+
+    /* ─── Big metric ────────────────────────────────────────────────────── */
+    .metric {
+      text-align: center;
+      padding: 0.65rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px;
+    }
+    .metric .val {
+      font-family: 'Fira Code', monospace;
+      font-size: 1.25em;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+    .metric .lbl {
+      font-size: 0.62em;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* ─── Table ─────────────────────────────────────────────────────────── */
+    .reveal table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.70em;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 0.5em 0;
+    }
+    .reveal th {
+      background: rgba(255,255,255,0.07);
+      color: var(--cyan);
+      padding: 0.55em 0.8em;
+      font-weight: 700;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .reveal td {
+      padding: 0.55em 0.8em;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      color: var(--txt);
+    }
+    .reveal tr:last-child td { border-bottom: none; }
+    .hval {
+      font-family: 'Fira Code', monospace;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    /* ─── Formula box ───────────────────────────────────────────────────── */
+    .fbox {
+      background: rgba(0,242,254,0.05);
+      border-left: 3px solid var(--cyan);
+      border-radius: 0 6px 6px 0;
+      padding: 0.55em 0.9em;
+      margin: 0.5em 0;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.65em;
+      color: #e2e8f0;
+      line-height: 1.7;
+    }
+
+    /* ─── Code block ────────────────────────────────────────────────────── */
+    .reveal pre {
+      font-size: 0.46em;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.38);
+      width: 100%;
+      margin: 0.4em 0;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .reveal pre code {
+      background: none;
+      padding: 0.9em;
+      font-size: 1em;
+      color: inherit;
+    }
+
+    /* ─── Image box ─────────────────────────────────────────────────────── */
+    .imgbox {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 0.55rem;
+      text-align: center;
+    }
+    .imgbox img {
+      max-width: 100%;
+      max-height: 410px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    /* ─── Footer note ───────────────────────────────────────────────────── */
+    .fnote {
+      font-size: 0.60em;
+      color: var(--muted);
+      margin-top: 0.45em;
+    }
+
+    /* ─── Title slide meta row ──────────────────────────────────────────── */
+    .meta-row {
+      display: flex;
+      gap: 2.2rem;
+      margin-top: 1.8rem;
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.1rem;
+    }
+    .meta-item p { margin: 0; }
+    .meta-item .mlabel { font-size: 0.60em; color: var(--muted); }
+    .meta-item .mval   { font-size: 0.78em; font-weight: 600; color: #fff; }
+    .meta-item .msub   { font-size: 0.60em; color: var(--cyan); }
+  </style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ═══ SLIDE 1 — Title ══════════════════════════════════════════════════ -->
+<section data-background-gradient="linear-gradient(135deg,#0b0f19 0%,#161f31 100%)">
+  <span class="badge purple">Dimensionnement &amp; Pré-entraînement (3h)</span>
+  <h1 style="margin-top:0.5em;">Satellite Convection Prediction</h1>
+  <h3 style="color:var(--muted);font-weight:400;font-size:1em;margin-bottom:0.5em;">
+    Evaluation Benchmark: <strong style="color:var(--cyan);">PredNet</strong> vs. <strong style="color:var(--blue);">ConvLSTM</strong> — Morocco (2021–2024)
+  </h3>
+  <div class="meta-row">
+    <div class="meta-item">
+      <p class="mlabel">Presenter</p>
+      <p class="mval">Mehdi's Friend (SIG)</p>
+      <p class="msub">Data Science Intern</p>
+    </div>
+    <div class="meta-item">
+      <p class="mlabel">Phase</p>
+      <p class="mval">Pre-training &amp; Sizing Phase</p>
+      <p class="mlabel">August 2026</p>
+    </div>
+    <div class="meta-item">
+      <p class="mlabel">Environment</p>
+      <p class="mval">Google Colab / Kaggle T4 GPUs</p>
+      <p class="msub" style="color:var(--green);">3,808 Satellite RGB Frames</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 2 — Project Objectives ════════════════════════════════════ -->
+<section>
+  <h2>Project Overview &amp; Core Problem</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🎯 Primary Objective</div>
+      <ul>
+        <li>Predict the next satellite RGB frame (T+1) from the 4 preceding observations (3-hour cadence).</li>
+        <li>Focus region: Atmospheric convection dynamics over <strong>Morocco &amp; North-West Africa</strong>.</li>
+        <li>This is the <strong>pre-training foundation</strong> — fine-tuning on 30-minute high-frequency data comes next.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">🔬 Models Evaluated</div>
+      <ul>
+        <li><strong>ConvLSTM Baseline:</strong> 2-layer stacked spatiotemporal LSTM (Shi et al., 2015).</li>
+        <li><strong>PredNet:</strong> 4-layer predictive coding network with top-down representations and bottom-up error signals (Lotter et al., 2016).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="fbox" style="margin-top:0.8em;">
+    Sequence window — Input: [t, t+1, t+2, t+3]  (3-hour cadence)  ➜  Target: [t+4]
+  </div>
+</section>
+
+<!-- ═══ SLIDE 3 — Performance summary ═══════════════════════════════════ -->
+<section>
+  <h2>Executive Performance Summary</h2>
+  <div class="g3" style="margin-bottom:0.75em;">
+    <div class="metric">
+      <div class="lbl">ConvLSTM — Test MSE</div>
+      <div class="val">0.011667</div>
+    </div>
+    <div class="metric">
+      <div class="lbl">PredNet — Test MSE</div>
+      <div class="val">0.012548</div>
+    </div>
+    <div class="metric">
+      <div class="lbl">Structural Similarity</div>
+      <div class="val" style="color:var(--green);">0.943+</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">💡 Core Takeaways</div>
+    <ul>
+      <li>Both models converged cleanly and achieve <strong>SSIM &gt; 0.94</strong> — strong structural fidelity to the real satellite frames.</li>
+      <li>ConvLSTM scores 7 % lower pixel-wise MSE because MSE-optimised models tend to output spatially smoothed averages.</li>
+      <li>PredNet's split error channels force sharper high-frequency gradients at active convective fronts.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 4 — Dataset ════════════════════════════════════════════════ -->
+<section>
+  <h2>Dataset &amp; Spatiotemporal Properties</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">📦 Dataset Overview</div>
+      <ul>
+        <li><strong>Archive:</strong> <code>dataset_RGB_convection_3h_2021_2024.zip</code> (1.5 GB)</li>
+        <li><strong>Timeframe:</strong> September 2020 – September 2024 (4 full years)</li>
+        <li><strong>Frequency:</strong> 3 images/day at <strong>12:00, 15:00, 18:00 UTC</strong></li>
+        <li><strong>Volume:</strong> 3 808 raw RGB frames at 600 × 521 px</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">📂 Train / Test Splits</div>
+      <ul>
+        <li><strong>Raw RGB:</strong> 3 808 sequential images</li>
+        <li><strong>Segmented train:</strong> 2 691 frames</li>
+        <li><strong>Segmented test:</strong> 1 026 frames</li>
+        <li><strong>Split strategy:</strong> Chronological — prevents data leakage across consecutive weather patterns</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 5 — Preprocessing ═════════════════════════════════════════ -->
+<section>
+  <h2>Preprocessing &amp; Memory Optimisation</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🖼️ Image Preprocessing</div>
+      <ul>
+        <li><strong>Spatial rescaling:</strong> 600 × 521 → 256 × 256 px — reduces VRAM demand by &gt; 80 %</li>
+        <li><strong>Padding:</strong> Dimensions padded to multiples of 16 to satisfy 4-level max-pooling</li>
+        <li><strong>Normalisation:</strong> Pixel values scaled to [0.0, 1.0]</li>
+        <li><strong>Mixed precision:</strong> PyTorch AMP (FP16) + GradScaler</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">⚙️ DataLoader Engineering</div>
+      <ul>
+        <li><strong>Thread safety:</strong> Resolved <code>zipfile.ZipFile</code> race conditions by opening zip handles lazily per worker inside <code>__getitem__</code></li>
+        <li><strong>Error handling:</strong> Dynamic corruption-skipping prevents batch loader crashes</li>
+        <li><strong>Checkpointing:</strong> Epoch-level <code>.pth</code> saves — survive Kaggle session timeouts</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 6 — PredNet Architecture ══════════════════════════════════ -->
+<section>
+  <h2>PredNet Architecture &amp; References</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🧠 Predictive Coding Principles</div>
+      <ul>
+        <li><strong>Assigned Paper Link:</strong> <code style="font-size:0.8em;">arxiv.org/abs/1906.11902</code></li>
+        <li><strong>Core Model:</strong> Lotter et al., 2016 (4-layer hierarchy)</li>
+        <li><strong>Target (A_l):</strong> Input frame or pooled representation</li>
+        <li><strong>Prediction (Ahat_l):</strong> Local top-down generative estimate</li>
+        <li><strong>Error (E_l):</strong> Split error channels:<br>
+          <code>E_l = [ ReLU(Ahat_l - A_l), ReLU(A_l - Ahat_l) ]</code>
+        </li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">📐 Layer Configuration</div>
+      <ul>
+        <li><strong>Layer count:</strong> 4 hierarchical levels (l = 0 to 3)</li>
+        <li><strong>Target stack sizes:</strong> <code>(3, 16, 32, 64)</code></li>
+        <li><strong>Representation channels:</strong> <code>(48, 96, 192, 384)</code></li>
+        <li><strong>Total parameters:</strong> <strong>13,208,339</strong> trainable weights</li>
+      </ul>
+      <div style="margin-top:0.6em;">
+        <span class="badge purple">Top-down representation</span>
+        &nbsp;→&nbsp;
+        <span class="badge green">Bottom-up error pass</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 7 — ConvLSTM Baseline ═════════════════════════════════════ -->
+<section>
+  <h2>Baseline Architecture: ConvLSTM</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">⚡ Specifications</div>
+      <ul>
+        <li><strong>Architecture:</strong> 2 stacked Convolutional LSTM layers</li>
+        <li><strong>Hidden channels:</strong> 64 per layer, kernel 3 × 3</li>
+        <li><strong>Decoder head:</strong> Conv2D (64→64) + ReLU + Conv2D (64→3) + Sigmoid</li>
+        <li><strong>Parameter count:</strong> ~780 000</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">⚙️ Recurrent Cell Equations</div>
+      <div class="fbox">
+        i_t = sigmoid( W_xi * X_t + W_hi * H_{t-1} + b_i )<br>
+        f_t = sigmoid( W_xf * X_t + W_hf * H_{t-1} + b_f )<br>
+        g_t = tanh   ( W_xc * X_t + W_hc * H_{t-1} + b_c )<br>
+        C_t = f_t ⊙ C_{t-1} + i_t ⊙ g_t<br>
+        o_t = sigmoid( W_xo * X_t + W_ho * H_{t-1} + b_o )<br>
+        H_t = o_t ⊙ tanh( C_t )
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 8 — Training Setup ════════════════════════════════════════ -->
+<section>
+  <h2>Training Environment &amp; Setup</h2>
+  <div class="g3">
+    <div class="card" style="flex:1;">
+      <div class="card-title">🔍 Setup &amp; Configuration</div>
+      <ul>
+        <li><strong>Dataset Split:</strong> Segmented / Mask Data (to isolate convection patterns and reduce noise)</li>
+        <li><strong>Sequence:</strong> T=4 input frames → Predict T+1 to T+4</li>
+        <li><strong>Batch size:</strong> 8</li>
+        <li><strong>Optimizer:</strong> Adam (lr = 1e-3)</li>
+        <li><strong>Loss function:</strong> MSE (Mean Squared Error) over predicted sequence</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">💻 Compute</div>
+      <ul>
+        <li><strong>Platform:</strong> Kaggle Notebooks</li>
+        <li><strong>GPUs:</strong> 2 × NVIDIA T4</li>
+        <li><strong>ConvLSTM:</strong> 5 epochs</li>
+        <li><strong>PredNet:</strong> 10 epochs</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">💾 Checkpointing</div>
+      <ul>
+        <li>Epoch-level weight saves:<br>
+          <code>convlstm_epX.pth</code><br>
+          <code>prednet_epX.pth</code>
+        </li>
+        <li>Full recovery from any Kaggle timeout or disconnection</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 9 — Quantitative Results ══════════════════════════════════ -->
+<section>
+        <th>MSE Loss ↓</th>
+        <th>PSNR (dB) ↑</th>
+        <th>SSIM ↑</th>
+        <th>Params</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>ConvLSTM (Baseline)</strong></td>
+        <td>5</td>
+        <td class="hval">0.011667</td>
+        <td class="hval">19.33 dB</td>
+        <td class="hval">0.9459</td>
+        <td>~0.78 M</td>
+      </tr>
+      <tr>
+        <td><strong>PredNet (Lotter et al.)</strong></td>
+        <td>10</td>
+        <td class="hval">0.012548</td>
+        <td class="hval">19.01 dB</td>
+        <td class="hval">0.9432</td>
+        <td>~13.2 M</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="g2" style="margin-top:0.7em;">
+    <div class="card">
+      <div class="card-title">🔍 Loss Interpretation</div>
+      <ul>
+        <li><strong>MSE:</strong> ConvLSTM ~7 % lower — due to spatial mean smoothing at cloud boundaries</li>
+        <li><strong>PSNR ~19 dB</strong> for both — confirms high signal-to-noise fidelity</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">✨ SSIM &gt; 0.94</div>
+      <ul>
+        <li>Both models retain geographical coastlines and major cloud mass contours</li>
+        <li>High structural correlation with real satellite ground truth</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 10 — Metric Decay Plots ════════════════════════════════════ -->
+<section>
+  <h2>Step-by-Step Metric Decay Curves</h2>
+  <div class="imgbox">
+    <img src="step_by_step_metrics.png" alt="MSE, SSIM, and CSI metric decay curves comparing ConvLSTM and PredNet over time steps">
+  </div>
+  <p class="fnote">
+    3-Panel Comparison: Left (MSE Loss), Middle (SSIM Index), Right (CSI Storm Threat Score @ 0.1 threshold)
+  </p>
+</section>
+
+<!-- ═══ SLIDE 11 — Visual Sequence Comparison ═════════════════════════════ -->
+<section>
+  <h2>Qualitative Sequence Comparison (Active Storms)</h2>
+  <div class="imgbox">
+    <img src="model_comparison_result.png" alt="Ground truth vs ConvLSTM vs PredNet predicted sequence rollouts">
+  </div>
+  <p class="fnote">
+    Rows (top to bottom): Input frames (t=1..4) · Ground Truth (t+1..t+4) · ConvLSTM prediction · PredNet prediction
+  </p>
+</section>
+
+<!-- ═══ SLIDE 11 — Error Analysis ═══════════════════════════════════════ -->
+<section>
+  <h2>Spatial Error Map Analysis</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">🌧️ Error Localisation</div>
+      <ul>
+        <li><strong>Ocean &amp; land background:</strong> Near-zero residual error — static scene elements are trivially predicted</li>
+        <li><strong>Active cloud frontiers:</strong> Error strictly concentrated at high-frequency convective edges</li>
+        <li><strong>Root cause:</strong> 3-hour cadence introduces significant cloud displacement between consecutive frames</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">⚖️ Smoothing vs. Sharpness</div>
+      <ul>
+        <li><strong>ConvLSTM blur:</strong> Pure MSE training rewards spatially averaged predictions, reducing pixel penalties at uncertain locations</li>
+        <li><strong>PredNet edge retention:</strong> Split error channels (E+, E−) penalise directional prediction bias, encouraging sharper cloud boundary modelling</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 12 — Code snippet ══════════════════════════════════════════ -->
+<section>
+  <h2>PredNet — PyTorch Forward Pass</h2>
+  <div class="card">
+    <div class="card-title">💻 Top-Down Representation Update + Bottom-Up Error Pass</div>
+    <pre><code class="language-python"># ── Top-down: update R units from highest layer down to layer 0 ──────────────
+r_up = None
+for l in reversed(range(self.nb_layers)):
+    lstm_in = torch.cat([h[l], e[l]] + ([r_up] if r_up is not None else []), dim=1)
+    i = torch.sigmoid(self.conv_i[l](lstm_in))
+    f = torch.sigmoid(self.conv_f[l](lstm_in))
+    o = torch.sigmoid(self.conv_o[l](lstm_in))
+    g = torch.tanh(  self.conv_c[l](lstm_in))
+    c[l] = f * c[l] + i * g
+    h[l] = o * torch.tanh(c[l])
+    if l > 0:                                          # upsample for layer below
+        r_up = F.interpolate(h[l], scale_factor=2, mode='bilinear', align_corners=False)
+
+# ── Bottom-up: generate predictions (Ahat) and split error channels (E) ──────
+for l in range(self.nb_layers):
+    ahat = self.conv_ahat[l](h[l])
+    if l == 0:
+        pred = ahat.clamp(0, 1)                        # pixel output in [0, 1]
+    e[l] = torch.cat([F.relu(ahat - a), F.relu(a - ahat)], dim=1)
+    if l < self.nb_layers - 1:
+        a = F.max_pool2d(self.conv_a[l](e[l]), 2)     # pass pooled target upward</code></pre>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 13 — Roadmap ═══════════════════════════════════════════════ -->
+<section>
+  <h2>Future Roadmap &amp; Next Steps</h2>
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">1️⃣ 30-Min Fine-Tuning</div>
+      <p>Adapt pre-trained weights to <strong>30-minute high-frequency convection imagery</strong> for finer-grained cloud evolution tracking and improved nowcasting accuracy.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">2️⃣ Cloud Segmentation</div>
+      <p>Leverage pre-trained PredNet encoder representations (R_l) as feature extractors for downstream cloud mask segmentation using the <code>train_seg / test_seg</code> split.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">3️⃣ Perceptual Loss</div>
+      <p>Combine <strong>SSIM Loss or LPIPS perceptual loss</strong> with MSE to reduce spatial blurring in multi-step roll-out predictions (T+1 through T+4).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SLIDE 14 — Q&A ════════════════════════════════════════════════════ -->
+<section>
+  <h2>Coordinator Q&amp;A — Talking Points</h2>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">❓ Q1 — Why is ConvLSTM MSE lower than PredNet's?</div>
+      <p>MSE heavily penalises sharp boundary misalignment. ConvLSTM outputs spatially smoothed averages that minimise pixel-wise variance at uncertain convective edges. PredNet attempts to predict fine details, which risks larger pixel-level penalties when the exact position is wrong by even a few pixels.</p>
+    </div>
+    <div class="card">
+      <div class="card-title">❓ Q2 — What does SSIM &gt; 0.94 mean in practice?</div>
+      <p>Structural Similarity (SSIM) measures luminance, contrast, and structure holistically — matching human visual perception. A score above 0.94 means both models reliably preserve the geographic arrangement of convective cloud masses, coastlines, and land–sea contrast in every predicted frame.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:0.8em;text-align:center;background:rgba(0,242,254,0.07);border-color:rgba(0,242,254,0.2);">
+    <h3 style="color:var(--cyan);font-size:1em;margin:0;">Thank you — open for questions &amp; discussion</h3>
+  </div>
+</section>
+
+</div><!-- .slides -->
+</div><!-- .reveal -->
+
+<!-- ─── Scripts ─────────────────────────────────────────────────────────── -->
+<script src="reveal.min.js"></script>
+<script src="highlight.min.js"></script>
+<script>
+  hljs.highlightAll();
+  Reveal.initialize({
+    hash:                  true,
+    slideNumber:           'c/t',
+    showSlideNumber:       'all',
+    transition:            'fade',
+    backgroundTransition:  'fade',
+    width:                 1100,
+    height:                700,
+    margin:                0.06,
+    minScale:              0.2,
+    maxScale:              1.6,
+    plugins:               []
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[
+  {
+    "device": "cpu",
+    "model": "convlstm",
+    "params": 488451,
+    "inference_ms": 4042.37,
+    "train_step_ms": 12572.18,
+    "train_peak_vram_gb": null,
+    "amp": false
+  },
+  {
+    "device": "cpu",
+    "model": "prednet",
+    "params": 13208339,
+    "inference_ms": 5818.15,
+    "train_step_ms": 22713.27,
+    "train_peak_vram_gb": null,
+    "amp": false
+  }
+]

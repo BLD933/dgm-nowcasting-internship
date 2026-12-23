@@ -1,0 +1,49 @@
+{
+  "environment": {
+    "torch": "2.10.0+cu128",
+    "device": "cuda",
+    "gpu": "Tesla T4",
+    "total_vram_gb": 14.56219482421875,
+    "platform": "Linux-6.12.90+-x86_64-with-glibc2.35"
+  },
+  "config": {
+    "seq_len": 4,
+    "pred_len": 4,
+    "image": [
+      256,
+      256
+    ],
+    "inference_batch": 1,
+    "train_batch": 8
+  },
+  "models": {
+    "convlstm": {
+      "params": 488451,
+      "inference_batch1": {
+        "median_ms": 101.8267059999971,
+        "min_ms": 100.95862900004704,
+        "max_ms": 102.44935999998006
+      },
+      "inference_vram_gb": 0.05162525177001953,
+      "train_fp16": {
+        "median_ms": 967.3272890000248,
+        "peak_vram_gb": 8.034959316253662
+      },
+      "train_fp32_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 512.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 116.81 MiB is free. Including non-PyTorch memory, this proces"
+    },
+    "prednet": {
+      "params": 13208339,
+      "inference_batch1": {
+        "median_ms": 176.46181400004934,
+        "min_ms": 172.67286000003423,
+        "max_ms": 178.66318099999035
+      },
+      "inference_vram_gb": 0.09901666641235352,
+      "train_fp16": {
+        "median_ms": 1964.3126029999962,
+        "peak_vram_gb": 7.398470401763916
+      },
+      "train_fp32_error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 300.00 MiB. GPU 0 has a total capacity of 14.56 GiB of which 126.81 MiB is free. Including non-PyTorch memory, this proces"
+    }
+  }
+}

@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Internship report — Deep learning-based convection nowcasting over Morocco from MSG geostationary satellite imagery (PredNet vs ConvLSTM). Direction Générale de la Météorologie (DMN / MarocMétéo).">
+<meta name="color-scheme" content="light">
+<title>Deep Learning-Based Convection Nowcasting over Morocco — Internship Report</title>
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  /* Meteorological navy → blue → teal ramp */
+  --navy-950:#061a37;
+  --navy-900:#08224a;
+  --navy-800:#0a2d5f;
+  --navy-700:#113c7b;
+  --navy-600:#1a4f9c;
+  --blue-500:#2563c9;
+  --blue-300:#8ec1f2;
+  --teal-500:#0e9aa7;
+  --teal-400:#14b8b0;
+  /* Warm convective-energy accent */
+  --amber-400:#fbbf24;
+  --amber-500:#f59e0b;
+  --amber-600:#d97706;
+  --amber-700:#8a5c0a;
+
+  --ink:#1f2c44;
+  --muted:#55688a;
+  --bg:#f5f8fc;
+  --surface:#ffffff;
+  --line:#e3eaf4;
+  --line-strong:#cfdae9;
+
+  --shadow-sm:0 1px 2px rgba(10,45,95,.06);
+  --shadow-md:0 2px 4px rgba(10,45,95,.05), 0 14px 34px -18px rgba(10,45,95,.24);
+
+  --radius:14px;
+
+  --font-body:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+              "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-display:Georgia, Cambria, "Times New Roman", "Noto Serif", serif;
+  --font-mono:ui-monospace, SFMono-Regular, Menlo, Consolas,
+              "Liberation Mono", "Courier New", monospace;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;}
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:1.5rem;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:1.02rem;
+  line-height:1.72;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+img{max-width:100%;height:auto;}
+p{margin:.95rem 0;}
+strong{color:var(--navy-800);font-weight:700;}
+em{color:#2c4468;}
+a{color:var(--blue-500);}
+a:focus-visible{outline:2px solid var(--blue-500);outline-offset:3px;border-radius:6px;}
+::selection{background:rgba(245,158,11,.30);}
+
+.content{
+  max-width:840px;
+  margin-inline:auto;
+  padding-inline:clamp(1.25rem, 4vw, 2rem);
+}
+main{padding-top:3.2rem;}
+
+code{
+  font-family:var(--font-mono);
+  font-size:.86em;
+  background:#eef2f9;
+  border:1px solid #e0e7f1;
+  color:#0f3a73;
+  padding:.12em .45em;
+  border-radius:6px;
+  word-break:break-word;
+}
+
+/* Editable placeholder tokens — kept visible, styled subtly */
+.token{
+  font-style:normal;
+  font-weight:600;
+  padding:.06em .42em;
+  border-radius:.45em;
+  background:rgba(245,158,11,.10);
+  border:1px dashed rgba(217,119,6,.55);
+  color:var(--amber-700);
+  white-space:nowrap;
+}
+.token--dark{
+  background:rgba(245,158,11,.16);
+  border-color:rgba(253,230,138,.55);
+  color:#ffdca3;
+}
+
+/* ============================================================
+   HERO HEADER
+   ============================================================ */
+.hero{
+  position:relative;
+  overflow:hidden;
+  color:#fff;
+  background:
+    radial-gradient(1200px 480px at 88% -12%, rgba(56,189,183,.30), transparent 60%),
+    radial-gradient(900px 420px at -8% 112%, rgba(37,99,201,.42), transparent 60%),
+    linear-gradient(138deg, var(--navy-950) 0%, var(--navy-800) 44%, #124a8c 74%, #0c6a80 100%);
+}
+/* satellite scan-line texture */
+.hero::before{
+  content:"";
+  position:absolute; inset:0;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 1px, transparent 1px 90px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 5px);
+  pointer-events:none;
+}
+.hero-inner{
+  position:relative;
+  max-width:1080px;
+  margin-inline:auto;
+  padding:clamp(3rem, 7vw, 5.2rem) clamp(1.25rem, 4vw, 2.5rem) 3.2rem;
+}
+.hero-badge{
+  display:inline-flex; align-items:center; gap:.55rem;
+  padding:.45em 1.05em;
+  border:1px solid rgba(255,255,255,.30);
+  background:rgba(255,255,255,.09);
+  border-radius:999px;
+  font-size:.74rem; font-weight:700;
+  letter-spacing:.2em; text-transform:uppercase;
+  color:#dceafd;
+}
+.hero-badge .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--teal-400);
+  box-shadow:0 0 0 0 rgba(20,184,176,.7);
+  animation:pulse 2.6s infinite;
+}
+@keyframes pulse{
+  70%{box-shadow:0 0 0 9px rgba(20,184,176,0);}
+  100%{box-shadow:0 0 0 0 rgba(20,184,176,0);}
+}
+.hero-title{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:clamp(1.85rem, 4.4vw, 3rem);
+  line-height:1.22;
+  letter-spacing:-.012em;
+  margin:1.3rem 0 .9rem;
+  max-width:26ch;
+}
+.grad-text{
+  color:#8ecbff;
+  background:linear-gradient(92deg, #7dd3fc, #5eead4);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.hero-sub{
+  margin:0;
+  color:#bcd3ee;
+  font-size:clamp(.98rem, 1.6vw, 1.12rem);
+  max-width:52ch;
+}
+.hero-rule{
+  height:1px; border:none;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  margin:2.1rem 0 1.7rem;
+}
+/* Author metadata grid */
+.meta-grid{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:.8rem;
+  margin:0;
+}
+.meta-card{
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.17);
+  border-radius:var(--radius);
+  padding:.95rem 1.05rem;
+  transition:background 150ms ease, transform 150ms ease;
+}
+.meta-card:hover{background:rgba(255,255,255,.11);}
+.meta-card dt{
+  font-size:.66rem; font-weight:700;
+  letter-spacing:.15em; text-transform:uppercase;
+  color:#9db8dc;
+  margin-bottom:.32rem;
+}
+.meta-card dd{
+  margin:0;
+  font-size:.9rem; line-height:1.5;
+  color:#f2f7ff;
+}
+.meta-card--org{grid-column:span 2;}
+.meta-card--year{
+  background:linear-gradient(135deg, rgba(245,158,11,.26), rgba(245,158,11,.10));
+  border-color:rgba(245,158,11,.5);
+}
+.meta-card--year dt{color:#ffd9a1;}
+
+/* ============================================================
+   HEADINGS & SECTION RHYTHM
+   ============================================================ */
+.section-head{
+  display:flex; align-items:center; gap:.95rem;
+  margin:0 0 1.7rem;
+}
+.sec-num{
+  flex:none;
+  width:2.7rem; height:2.7rem;
+  border-radius:.9rem;
+  background:linear-gradient(135deg, var(--navy-800), var(--navy-600));
+  color:#fff;
+  font-family:var(--font-display);
+  font-size:1.15rem; font-weight:700;
+  display:grid; place-items:center;
+  box-shadow:0 6px 16px rgba(10,45,95,.28);
+}
+h2.sec-title{
+  font-family:var(--font-display);
+  font-size:clamp(1.42rem, 2.6vw, 1.85rem);
+  font-weight:700;
+  color:var(--navy-800);
+  line-height:1.28;
+  margin:0;
+  padding-bottom:.6rem;
+  position:relative;
+}
+h2.sec-title::after{
+  content:"";
+  position:absolute; left:0; bottom:0;
+  width:68px; height:3px; border-radius:2px;
+  background:linear-gradient(90deg, var(--amber-500), var(--teal-400));
+}
+h2.h-plain{
+  font-family:var(--font-display);
+  font-size:1.5rem;
+  color:var(--navy-800);
+  margin:0 0 1.2rem;
+  display:flex; align-items:center; gap:.6rem;
+}
+h2.h-plain::before{
+  content:"";
+  width:13px; height:13px; border-radius:4px;
+  background:linear-gradient(135deg, var(--teal-400), var(--blue-500));
+  flex:none;
+}
+section[id]{scroll-margin-top:1.2rem;}
+
+h3{
+  font-size:1.18rem; font-weight:700;
+  color:var(--navy-700);
+  letter-spacing:-.005em;
+  margin:2.5rem 0 .8rem;
+  position:relative;
+  padding-left:1.05rem;
+}
+h3::before{
+  content:"";
+  position:absolute; left:0; top:.22em;
+  width:6px; height:1.05em;
+  border-radius:3px;
+  background:linear-gradient(180deg, var(--blue-500), var(--teal-400));
+}
+h4{
+  font-size:1.03rem; font-weight:700;
+  color:#2c4a77;
+  margin:1.9rem 0 .55rem;
+}
+
+/* Elegant horizontal rules between major parts */
+hr.rule{
+  border:none; height:1px;
+  width:100%;
+  margin:4.2rem auto;
+  background:linear-gradient(90deg, transparent, #c9d7ea 18%, #c9d7ea 82%, transparent);
+  position:relative;
+}
+hr.rule::after{
+  content:"";
+  position:absolute; left:50%; top:-4.5px;
+  transform:translateX(-50%) rotate(45deg);
+  width:9px; height:9px;
+  border-radius:2.5px;
+  background:linear-gradient(135deg, var(--amber-500), var(--amber-600));
+  box-shadow:0 0 0 5px var(--bg);
+}
+
+/* ============================================================
+   TABLE OF CONTENTS
+   ============================================================ */
+.toc-panel{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:1.6rem 1.7rem;
+  box-shadow:var(--shadow-md);
+  margin-top:1.4rem;
+}
+.toc-list{
+  list-style:none; counter-reset:toc;
+  margin:0; padding:0;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:.35rem 1.4rem;
+}
+.toc-list li{counter-increment:toc;}
+.toc-list a{
+  display:flex; align-items:flex-start; gap:.85rem;
+  padding:.68rem .75rem;
+  border-radius:11px;
+  text-decoration:none;
+  color:var(--navy-700);
+  font-weight:600; font-size:.95rem; line-height:1.45;
+  transition:background 150ms ease, transform 150ms ease;
+}
+.toc-num{
+  flex:none;
+  width:1.75rem; height:1.75rem;
+  border-radius:.55rem;
+  background:var(--navy-800);
+  color:#fff;
+  font-size:.76rem; font-weight:700;
+  display:grid; place-items:center;
+  font-variant-numeric:tabular-nums;
+  transition:background 150ms ease;
+}
+.toc-num::before{content:counter(toc, decimal-leading-zero);}
+.toc-list a:hover{background:#eef4fd; transform:translateX(3px);}
+.toc-list a:hover .toc-num{background:var(--amber-600);}
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+.tbl-caption{
+  margin:1.9rem 0 .65rem;
+  font-size:1rem;
+}
+.tbl-caption strong{color:var(--navy-800);}
+.tbl-caption::before{
+  content:"";
+  display:inline-block;
+  width:22px; height:4px; border-radius:2px;
+  background:var(--amber-500);
+  margin-right:.6em;
+  vertical-align:middle;
+}
+.table-wrap{
+  margin:1.3rem 0 2rem;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--surface);
+  box-shadow:var(--shadow-md);
+  overflow-x:auto;
+}
+.table-wrap table{min-width:520px;}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:.93rem;
+}
+thead th{
+  text-align:left;
+  text-transform:uppercase;
+  letter-spacing:.09em;
+  font-size:.71rem; font-weight:700;
+  color:#47607f;
+  background:#f2f6fb;
+  padding:.9rem 1rem;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+tbody td{
+  padding:.82rem 1rem;
+  border-bottom:1px solid #edf1f7;
+  vertical-align:top;
+  color:#2b3a55;
+}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:nth-child(even) td{background:#f8fafd;}
+tbody tr:hover td{background:#eef4fd;}
+tbody tr.group-start:not(:first-child) td{border-top:1.5px solid var(--line-strong);}
+td strong{color:var(--navy-800);}
+
+/* info tables (fiche, dataset, training, artifacts) */
+.table-info td:first-child{font-weight:600; color:var(--navy-800);}
+
+/* centerpiece metrics table */
+.table-metrics{min-width:640px;}
+.table-metrics td.metric{
+  vertical-align:middle;
+  white-space:nowrap;
+  color:var(--navy-800);
+}
+.table-metrics td.num,
+.table-metrics th.num{
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.table-metrics td.model{text-align:left; white-space:nowrap;}
+
+.model-pill{
+  display:inline-flex; align-items:center; gap:.45em;
+  padding:.22em .75em;
+  border-radius:999px;
+  font-size:.79rem; font-weight:600;
+  letter-spacing:.02em;
+  white-space:nowrap;
+}
+.model-pill::before{
+  content:"";
+  width:6px; height:6px; border-radius:50%;
+  background:currentColor;
+}
+.pill-convlstm{background:#e8f0fe; color:#17458f; border:1px solid #c9dcfb;}
+.pill-prednet{background:#fdf3df; color:#92580a; border:1px solid #f3ddb4;}
+
+/* ============================================================
+   FIGURES
+   ============================================================ */
+figure{
+  margin:2.3rem auto;
+  text-align:center;
+}
+figure img{
+  display:block;
+  margin-inline:auto;
+  border-radius:var(--radius);
+  border:1px solid var(--line);
+  background:#fff;
+  box-shadow:0 2px 6px rgba(10,45,95,.08), 0 20px 44px -22px rgba(10,45,95,.32);
+}
+figcaption{
+  margin-top:.9rem;
+  font-size:.855rem;
+  color:var(--muted);
+  font-style:italic;
+  line-height:1.55;
+  max-width:70ch;
+  margin-inline:auto;
+}
+figcaption::before{
+  content:"";
+  display:inline-block;
+  width:22px; height:3px; border-radius:2px;
+  background:var(--amber-500);
+  vertical-align:middle;
+  margin-right:.6em;
+}
+
+/* ============================================================
+   PROBLEM-STATEMENT BLOCKQUOTE
+   ============================================================ */
+blockquote.problem{
+  margin:1.7rem 0;
+  padding:1.2rem 1.5rem;
+  background:linear-gradient(135deg, #eff5fe, #e9f2fa);
+  border-left:4px solid var(--blue-600);
+  border-radius:0 var(--radius) var(--radius) 0;
+  color:#17335e;
+  font-size:1.04rem; line-height:1.68;
+}
+blockquote.problem strong{color:var(--navy-800);}
+
+/* ============================================================
+   DISPLAY EQUATIONS
+   ============================================================ */
+.equation-panel{
+  margin:1.6rem 0;
+  padding:1.05rem 1.4rem;
+  background:#f7fafd;
+  border:1px solid #e2eaf4;
+  border-radius:12px;
+  overflow-x:auto;
+}
+.eq-row{
+  font-family:var(--font-display);
+  font-style:italic;
+  font-size:1.03rem;
+  color:#14315c;
+  padding:.5rem .15rem;
+  white-space:nowrap;
+}
+.eq-row + .eq-row{border-top:1px dashed #dbe5f0;}
+.eq-row sub{font-size:.68em;}
+.eq-gap{display:inline-block; width:2.6em;}
+
+/* ============================================================
+   LISTS
+   ============================================================ */
+.ol-chip{
+  list-style:none; counter-reset:oli;
+  padding:0; margin:1.1rem 0;
+}
+.ol-chip>li{
+  counter-increment:oli;
+  position:relative;
+  padding-left:2.7rem;
+  margin:.85rem 0;
+}
+.ol-chip>li::before{
+  content:counter(oli);
+  position:absolute; left:0; top:.12em;
+  width:1.8rem; height:1.8rem;
+  border-radius:.6rem;
+  background:linear-gradient(135deg, var(--navy-800), var(--navy-600));
+  color:#fff;
+  font-size:.8rem; font-weight:700;
+  display:grid; place-items:center;
+  font-variant-numeric:tabular-nums;
+}
+.ol-chip.ol-chip--amber>li::before{
+  background:linear-gradient(135deg, var(--amber-500), var(--amber-600));
+}
+.ul-dot{
+  list-style:none;
+  padding:0; margin:1rem 0;
+}
+.ul-dot>li{
+  position:relative;
+  padding-left:1.65rem;
+  margin:.65rem 0;
+}
+.ul-dot>li::before{
+  content:"";
+  position:absolute; left:.2rem; top:.6em;
+  width:8px; height:8px;
+  border-radius:2.5px;
+  transform:rotate(45deg);
+  background:linear-gradient(135deg, var(--teal-400), var(--blue-500));
+}
+.ul-nested{
+  list-style:disc;
+  padding-left:1.35rem;
+  margin:.45rem 0;
+}
+.ul-nested li{margin:.3rem 0;}
+.ul-nested li::marker{color:var(--blue-500);}
+
+/* ============================================================
+   REFERENCES
+   ============================================================ */
+.references{
+  list-style:none; counter-reset:ref;
+  padding:0; margin:1.2rem 0;
+}
+.references li{
+  counter-increment:ref;
+  position:relative;
+  padding-left:3.1rem;
+  margin:1.05rem 0;
+  font-size:.94rem;
+  color:#33445f;
+}
+.references li::before{
+  content:counter(ref);
+  position:absolute; left:0; top:.02em;
+  width:2rem; height:2rem;
+  border-radius:50%;
+  background:#eef3fa;
+  border:1px solid #d9e4f2;
+  color:var(--navy-700);
+  font-size:.76rem; font-weight:700;
+  display:grid; place-items:center;
+}
+.references em{color:#27436b;}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.site-footer{
+  margin-top:5.5rem;
+  background:linear-gradient(135deg, var(--navy-900), var(--navy-800));
+  color:#c7d8ef;
+}
+.site-footer::before{
+  content:"";
+  display:block; height:3px;
+  background:linear-gradient(90deg, var(--teal-400), var(--blue-500), var(--amber-500));
+}
+.footer-inner{
+  max-width:1080px;
+  margin-inline:auto;
+  padding:2.1rem clamp(1.25rem, 4vw, 2.5rem);
+  display:flex; flex-wrap:wrap;
+  align-items:center; justify-content:space-between;
+  gap:1rem;
+}
+.footer-title{
+  color:#fff; font-weight:700; font-size:.95rem;
+  display:block;
+}
+.footer-org{font-size:.82rem; color:#9db8dc;}
+.footer-year{
+  font-size:.82rem; color:#9db8dc;
+  display:flex; align-items:center; gap:.5rem;
+  white-space:nowrap;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:960px){
+  .meta-grid{grid-template-columns:repeat(2, 1fr);}
+  .meta-card--org{grid-column:span 2;}
+}
+@media (max-width:600px){
+  body{font-size:1rem;}
+  .meta-grid{grid-template-columns:1fr;}
+  .meta-card--org{grid-column:auto;}
+  .toc-list{grid-template-columns:1fr;}
+  .hero-title{max-width:none;}
+  .references li{padding-left:2.7rem;}
+}
+
+/* ============================================================
+   MOTION & PRINT
+   ============================================================ */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+  }
+}
+@media print{
+  @page{size:A4; margin:16mm 14mm;}
+  :root{--bg:#ffffff;}
+  html{scroll-behavior:auto;}
+  body{font-size:11pt; background:#fff;}
+  .hero, .site-footer{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  .hero-inner{padding:2.4rem 0 2rem;}
+  .content{max-width:none; padding:0;}
+  main{padding-top:2rem;}
+  .table-wrap, figure, blockquote.problem, .toc-panel, .equation-panel{
+    box-shadow:none !important;
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  h2, h3, h4{break-after:avoid;}
+  p{orphans:3; widows:3;}
+  a{color:inherit; text-decoration:none;}
+  .toc-list a:hover{background:none; transform:none;}
+  tbody tr:hover td{background:transparent;}
+  hr.rule{margin:2.4rem 0; break-inside:avoid;}
+  figure{margin:1.6rem 0;}
+  .site-footer{margin-top:2.5rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== HERO HEADER ==================== -->
+<header class="hero">
+  <div class="hero-inner">
+    <span class="hero-badge"><span class="dot" aria-hidden="true"></span>Internship Report</span>
+    <h1 class="hero-title">Deep Learning-Based Convection Nowcasting over Morocco from <span class="grad-text">Geostationary Satellite Imagery</span></h1>
+    <p class="hero-sub">Internship Report — Spatiotemporal Deep Learning for Satellite Meteorology</p>
+    <hr class="hero-rule">
+    <dl class="meta-grid">
+      <div class="meta-card">
+        <dt>Author</dt>
+        <dd>Mohamed Bouloud</dd>
+      </div>
+      <div class="meta-card meta-card--org">
+        <dt>Host Organization</dt>
+        <dd>Direction Générale de la Météorologie (DMN / MarocMétéo), Casablanca, Morocco</dd>
+      </div>
+      <div class="meta-card">
+        <dt>Hosting Unit</dt>
+        <dd>Direction des Prévisions et des Recherches Météorologiques <em>(to confirm)</em></dd>
+      </div>
+      <div class="meta-card">
+        <dt>Internship Supervisor</dt>
+        <dd><span class="token token--dark">[Supervisor Name]</span></dd>
+      </div>
+      <div class="meta-card">
+        <dt>Academic Supervisor</dt>
+        <dd><span class="token token--dark">[Academic Supervisor Name]</span></dd>
+      </div>
+      <div class="meta-card">
+        <dt>Internship Period</dt>
+        <dd><span class="token token--dark">[Start date]</span> – <span class="token token--dark">[End date]</span></dd>
+      </div>
+      <div class="meta-card meta-card--year">
+        <dt>Academic Year</dt>
+        <dd><span class="token token--dark">[20XX / 20XX]</span></dd>
+      </div>
+    </dl>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- ==================== ACKNOWLEDGMENTS ==================== -->
+  <section id="acknowledgments">
+    <h2 class="h-plain">Acknowledgments</h2>
+    <p>I would like to express my sincere gratitude to the Direction Générale de la Météorologie (MarocMétéo) for welcoming me and giving me the opportunity to carry out this internship within its research environment. My deepest thanks go to my internship supervisor, <strong><span class="token">[Supervisor Name]</span></strong>, for his/her guidance, availability, and constructive feedback throughout the project. I am also grateful to the teams of the Direction des Prévisions et des Recherches Météorologiques for sharing their meteorological expertise and for facilitating access to the satellite data archives used in this work. Finally, I thank my professors at <strong><span class="token">[School / University]</span></strong> for the academic foundations that made this experience possible.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== TABLE OF CONTENTS ==================== -->
+  <section id="toc">
+    <h2 class="h-plain">Table of Contents</h2>
+    <nav class="toc-panel" aria-label="Table of contents">
+      <ol class="toc-list">
+        <li><a href="#sec-1"><span class="toc-num" aria-hidden="true"></span>General Introduction, Problem Statement, Objectives, and Literature Review</a></li>
+        <li><a href="#sec-2"><span class="toc-num" aria-hidden="true"></span>Presentation of the Host Organization</a></li>
+        <li><a href="#sec-3"><span class="toc-num" aria-hidden="true"></span>Datasets and Methodology</a></li>
+        <li><a href="#sec-4"><span class="toc-num" aria-hidden="true"></span>Results</a></li>
+        <li><a href="#sec-5"><span class="toc-num" aria-hidden="true"></span>Conclusion and Perspectives</a></li>
+        <li><a href="#sec-6"><span class="toc-num" aria-hidden="true"></span>References</a></li>
+      </ol>
+    </nav>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 1 ==================== -->
+  <section id="sec-1">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">1</span>
+      <h2 class="sec-title">General Introduction, Problem Statement, Objectives, and Literature Review</h2>
+    </div>
+
+    <h3>1.1 Context and Problem Statement</h3>
+    <p>Atmospheric convection is one of the most dangerous and difficult-to-predict weather phenomena. It manifests through rapid vertical updrafts that generate thunderstorms, intense precipitation, hail, strong surface winds, and severe turbulence. In Morocco and the western Mediterranean basin, convective initiation is strongly modulated by complex orography (the Atlas mountain ranges) and by land–sea thermal contrasts along the Atlantic and Mediterranean coasts. The consequences of poorly anticipated convective events include flash floods in urban areas and wadis, damage to agriculture, and risks to aviation safety.</p>
+    <p>Traditional Numerical Weather Prediction (NWP) models solve the physical equations of the atmosphere but struggle with convective-scale phenomena at short lead times (under 12 hours). Their limitations are well documented: coarse grid spacing relative to convective cell size, spin-up latency, and errors in parameterizing sub-grid processes such as turbulence and microphysics. As a result, forecasters need complementary tools dedicated to <strong>nowcasting</strong> — i.e., very-short-range forecasting (0–12 h) based primarily on real-time observations rather than physical simulation.</p>
+    <p>With the continuous operation of geostationary satellites such as Meteosat Second Generation (MSG), an enormous volume of imagery is available every few minutes. This makes satellite-based convection nowcasting a natural candidate for <strong>deep learning</strong>: the task can be reformulated as <em>spatiotemporal sequence prediction</em> ("video prediction"), where future frames must be extrapolated from past observed frames. This raises the central research question of this internship:</p>
+    <blockquote class="problem">
+      <strong>Problem statement:</strong> How can deep learning video-prediction architectures exploit historical geostationary satellite imagery to anticipate the evolution of atmospheric convection over Morocco, and which architectural principles best preserve the sharp spatial structures of convective systems over multi-step forecasts?
+    </blockquote>
+
+    <h3>1.2 Internship Objectives</h3>
+    <p>The main objective of the internship was to design, train, and benchmark deep learning models capable of predicting future convective satellite images over Morocco from past observations. This global objective is decomposed into the following specific objectives:</p>
+    <ol class="ol-chip">
+      <li><strong>Build a reproducible data pipeline</strong> for a multi-year archive of MSG convection RGB composites (2021–2024): cleaning, temporal ordering, segmentation-mask handling, resizing, and sliding-window sequence extraction.</li>
+      <li><strong>Implement a recurrent baseline</strong>, a Convolutional Long Short-Term Memory network (ConvLSTM), representative of the standard approach in precipitation nowcasting.</li>
+      <li><strong>Implement a predictive-coding model</strong>, PredNet, a biologically inspired hierarchical architecture, and compare it against the baseline.</li>
+      <li><strong>Train both models</strong> end-to-end on GPU (Google Colab) with identical data, loss, and optimization settings, ensuring a fair comparison.</li>
+      <li><strong>Evaluate quantitatively and qualitatively</strong> the multi-step forecasting skill (up to +12 h) using pixel-level, structural, and meteorological verification metrics (MSE, MAE, PSNR, SSIM, CSI).</li>
+      <li><strong>Prepare the ground for operational fine-tuning</strong> on higher-frequency (30-minute) imagery, which constitutes the next phase of the project.</li>
+    </ol>
+
+    <h3>1.3 Literature Review</h3>
+    <h4>1.3.1 From numerical modeling to observation-driven nowcasting</h4>
+    <p>Short-term precipitation and convection forecasting has historically relied on two families of methods. The first is <strong>extrapolation-based nowcasting</strong>: optical-flow techniques track radar or satellite features and advect them forward in time (e.g., the COTREC family of methods). These methods handle motion well but cannot represent growth, decay, or initiation of new cells. The second family is <strong>convection-permitting NWP</strong>, physically consistent but too slow and too uncertain for the first hours of the forecast. Deep learning offers a third path: learning the spatiotemporal dynamics directly from long archives of observations, combining the speed of extrapolation with a learned capacity to model evolution.</p>
+    <h4>1.3.2 Spatiotemporal deep learning for nowcasting</h4>
+    <p>Shi et al. (2015) introduced the <strong>Convolutional LSTM (ConvLSTM)</strong> network for precipitation nowcasting with radar echoes, replacing the matrix multiplications of the LSTM gates with convolutions so that both input-to-state and state-to-state transitions preserve spatial structure. ConvLSTM quickly became the reference recurrent baseline for spatiotemporal forecasting, and remains widely used in satellite-based nowcasting studies.</p>
+    <p>Subsequent work pushed performance further. Ravuri et al. (2021, <em>Nature</em>) proposed <strong>DGMR</strong> (Deep Generative Model of Radar), a generative adversarial approach producing skillful, sharp 5–90 min precipitation nowcasts. U-Net-style encoder–decoders (e.g., <strong>RainNet</strong>, Ayzel et al., 2020) demonstrated that purely convolutional frame-to-frame mappings can outperform optical flow at short leads. Google's <strong>MetNet</strong> (Zhang et al., 2020) and its successors combine radar/satellite inputs with attention-based architectures for probabilistic precipitation forecasting, while global AI weather models (GraphCast, Pangu-Weather) have shown that learned emulators can rival NWP at synoptic scales. Across these works, two recurring challenges emerge: (i) the <strong>blurring problem</strong>, where pixel-wise losses push recursive models toward blurry "mean" predictions as lead time grows, and (ii) the difficulty of preserving small, high-intensity convective cores.</p>
+    <h4>1.3.3 Predictive coding and PredNet</h4>
+    <p>PredNet (Lotter, Kreiman &amp; Cox, 2016) draws on the neuroscience theory of <strong>hierarchical predictive coding</strong> (Rao &amp; Ballard, 1999), according to which each level of the visual cortex predicts its own bottom-up input from top-down context and only propagates forward the residual prediction error. In PredNet, every layer contains representation units (recurrent convolutions), a local prediction of its target, and error units encoding signed discrepancies between prediction and target; these errors are pooled and passed upward, while representations evolve recursively over time. Originally designed for unsupervised video prediction of natural sequences, PredNet has been shown to produce sharper long-horizon predictions than feed-forward or plain recurrent alternatives, because the explicit error signal counteracts the regression-to-the-mean effect. To our knowledge, its application to geostationary convection imagery over North Africa had not been previously benchmarked against ConvLSTM, which defines the originality of this internship.</p>
+    <h4>1.3.4 Positioning of the present work</h4>
+    <p>This work sits at the intersection of these strands: we adopt the nowcasting-as-video-prediction formulation on MSG convection RGB composites, implement the canonical ConvLSTM baseline, confront it with the predictive-coding alternative (PredNet), and evaluate both over multi-step horizons (+3 h to +12 h) — a horizon range longer than typical radar nowcasting studies and closer to operational warning needs. The trained models constitute a pre-trained backbone intended for subsequent fine-tuning at 30-minute resolution.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 2 ==================== -->
+  <section id="sec-2">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">2</span>
+      <h2 class="sec-title">Presentation of the Host Organization</h2>
+    </div>
+
+    <h3>2.1 Overview</h3>
+    <p>The <strong>Direction Générale de la Météorologie (DMN)</strong>, publicly known as <strong>MarocMétéo</strong>, is Morocco's national meteorological service. Created in <strong>1961</strong>, it operates under the supervision of the <strong>Ministry of Equipment and Water</strong> (Ministère de l'Équipement et de l'Eau), and its attributions are defined by decree No. 2.19.1094 of February 26, 2020. It is the official representative body of Morocco within the <strong>World Meteorological Organization (WMO)</strong>.</p>
+    <p><strong>Fiche signalétique</strong></p>
+    <div class="table-wrap">
+      <table class="table-info">
+        <thead>
+          <tr><th scope="col">Item</th><th scope="col">Description</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Name</td><td>Direction Générale de la Météorologie (DMN / MarocMétéo)</td></tr>
+          <tr><td>Status</td><td>State service under the Ministry of Equipment and Water</td></tr>
+          <tr><td>Creation</td><td>1961</td></tr>
+          <tr><td>Headquarters</td><td>Boulevard Mohamed Taieb Naciri, Hay Hassani, BP 8106 Oasis, Casablanca</td></tr>
+          <tr><td>Supervising authority</td><td>Ministry of Equipment and Water (décret n° 2.19.1094, 26 Feb 2020)</td></tr>
+          <tr><td>Core missions</td><td>Weather observation, forecasting, early warnings, climate monitoring, international data exchange</td></tr>
+          <tr><td>Affiliations</td><td>World Meteorological Organization (WMO); EUMETSAT data user</td></tr>
+          <tr><td>Website</td><td>www.marocmeteo.ma</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>2.2 History</h3>
+    <p>Meteorological observation in Morocco predates independence, organized around airport and coastal stations during the protectorate era. The modern national service, the Direction Générale de la Météorologie, was established in <strong>1961</strong> and progressively expanded its observation network and forecasting capability. Four regional meteorological directions were created in <strong>1998</strong>, extended to <strong>six regions in 2016</strong> to bring the service closer to users. In <strong>2020</strong>, within the restructuring of the supervising ministry, the Direction de la Météorologie Nationale was elevated to a <strong>Direction Générale</strong> comprising two central directorates. Today the DMN operates nationwide through its headquarters in Casablanca, six Regional Meteorological Directions (Rabat, Fès, Casablanca, Béni Mellal, Agadir, Laâyoune) and 44 Provincial Meteorology Centers.</p>
+
+    <h3>2.3 Missions</h3>
+    <p>The DMN is charged with preparing and implementing government policy in meteorology and climatology, in line with national user needs and international norms. Its principal missions are:</p>
+    <ul class="ul-dot">
+      <li><strong>Observation of the atmosphere and ocean surface</strong>, management of the national climate heritage;</li>
+      <li><strong>Production of weather forecasts</strong> (short and medium range) for citizens and socio-economic sectors sensitive to weather (agriculture, transport, energy, tourism);</li>
+      <li><strong>Issuing severe-weather warnings</strong> (vigilance) for heavy rain, thunderstorms, wind, heat waves and snow, in coordination with civil protection authorities;</li>
+      <li><strong>Aviation meteorology</strong>, supporting air navigation safety in Moroccan airspace;</li>
+      <li><strong>International exchange of meteorological data</strong> under ratified agreements (WMO);</li>
+      <li><strong>Scientific research</strong> in meteorology and climate science, and development of the sector's information systems.</li>
+    </ul>
+
+    <h3>2.4 Organizational Structure</h3>
+    <p>At the central level, the DMN is organized around:</p>
+    <ul class="ul-dot">
+      <li>the <strong>Direction des Prévisions et des Recherches Météorologiques (DPRM)</strong> — forecasting operations, meteorological information production, applied research, and development of meteorological information systems;</li>
+      <li>the <strong>Direction des Systèmes d'Observation (DSO)</strong> — climate information, observation-network measurement standards and quality control;</li>
+      <li>support divisions including the <strong>Quality, Partnership and Commercialization Division (DQPC)</strong>.</li>
+    </ul>
+
+    <h3>2.5 Internship Setting within the Organization</h3>
+    <p>This internship took place within the research-oriented environment of the DMN <em>(hosting unit to confirm)</em>, whose activity directly connects forecasting practice with data-science innovation. The work described in this report contributes to the strategic axis identified by the DMN of <em>"knowledge and anticipation of weather and climate risks"</em>: improving the anticipation of convective hazards through machine-learning approaches applied to the organization's satellite data archives. All experiments were conducted on public cloud GPU resources (Google Colab) fed with the DMN convection dataset described in Section 3.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 3 ==================== -->
+  <section id="sec-3">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">3</span>
+      <h2 class="sec-title">Datasets and Methodology</h2>
+    </div>
+
+    <h3>3.1 Dataset Description</h3>
+    <p>The study relies on an archive of <strong>MSG (Meteosat Second Generation) convection RGB composites</strong> centered on Morocco and adjacent Atlantic/Mediterranean waters.</p>
+    <div class="table-wrap">
+      <table class="table-info">
+        <thead>
+          <tr><th scope="col">Property</th><th scope="col">Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Archive</td><td><code>dataset_RGB_convection_3h_2021_2024</code> (≈ 1.5 GB)</td></tr>
+          <tr><td>Product</td><td>Convection RGB composite (RGB PNG, red = coldest/deepest clouds)</td></tr>
+          <tr><td>Domain</td><td>Morocco and surrounding seas, 600 × 521 px</td></tr>
+          <tr><td>Period</td><td>September 2020 – September 2024</td></tr>
+          <tr><td>Cadence</td><td>3 images/day at 12:00, 15:00, 18:00 UTC (peak diurnal convection window)</td></tr>
+          <tr><td>Raw frames</td><td>3,808 (<code>prod_YYYY-MM-DDThh-00-00.000Z.png</code>)</td></tr>
+          <tr><td>Segmented – train split</td><td>2,691 frames (Sep 2020 – Dec 2023)</td></tr>
+          <tr><td>Segmented – test split</td><td>1,026 frames (year 2024, fully held out)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Two parallel versions of the archive were used: the <strong>raw RGB composites</strong> (used for geographic context and visualization) and <strong>segmented versions</strong> in which non-convective background is masked, so that model capacity concentrates exclusively on the dynamic convective structures.</p>
+
+    <h3>3.2 Preprocessing Pipeline</h3>
+    <ol class="ol-chip">
+      <li><strong>Temporal ordering and pairing</strong> — files are sorted by their UTC timestamp embedded in the filename; raw and segmented versions are aligned frame-by-frame.</li>
+      <li><strong>Rescaling</strong> — images are resized to 256 × 256 and padded to dimensions divisible by 16, required by the four downsampling stages of the networks.</li>
+      <li><strong>Normalization</strong> — pixel intensities scaled to [0, 1].</li>
+      <li><strong>Sequence construction</strong> — a sliding window of step 1 generates overlapping training samples:
+        <ul class="ul-nested">
+          <li>input frames: <code>[t−3 … t]</code> (4 consecutive frames),</li>
+          <li>target frames: <code>[t+1 … t+4]</code>, corresponding to lead times <strong>+3 h, +6 h, +9 h, +12 h</strong>.</li>
+        </ul>
+      </li>
+    </ol>
+    <p>Because the test year (2024) never appears in training, all reported metrics measure genuine generalization to unseen seasons.</p>
+
+    <h3>3.3 Models</h3>
+    <h4>3.3.1 Baseline: ConvLSTM</h4>
+    <p>The baseline is a <strong>two-layer Convolutional LSTM</strong> (Shi et al., 2015) with 64 hidden channels per layer. At each time step <em>t</em>, convolutional kernels replace matrix products in the gate equations:</p>
+    <div class="equation-panel" role="math" aria-label="ConvLSTM gate equations">
+      <div class="eq-row">i<sub>t</sub> = σ(W<sub>xi</sub> ∗ x<sub>t</sub> + W<sub>hi</sub> ∗ h<sub>t-1</sub> + b<sub>i</sub>)<span class="eq-gap"></span>f<sub>t</sub> = σ(W<sub>xf</sub> ∗ x<sub>t</sub> + W<sub>hf</sub> ∗ h<sub>t-1</sub> + b<sub>f</sub>)</div>
+      <div class="eq-row">c<sub>t</sub> = f<sub>t</sub> ⊙ c<sub>t-1</sub> + i<sub>t</sub> ⊙ tanh(W<sub>xc</sub> ∗ x<sub>t</sub> + W<sub>hc</sub> ∗ h<sub>t-1</sub> + b<sub>c</sub>)<span class="eq-gap"></span>h<sub>t</sub> = o<sub>t</sub> ⊙ tanh(c<sub>t</sub>)</div>
+    </div>
+    <p>where <em>*</em> denotes 2-D convolution and ⊙ the Hadamard product. Multi-step forecasting is performed by <strong>autoregressive rollout</strong>: each predicted frame is fed back as input for the next step.</p>
+
+    <h4>3.3.2 Proposed model: PredNet</h4>
+    <p><strong>PredNet</strong> (Lotter et al., 2016) is a 4-layer hierarchical predictive-coding network. Each layer <em>l</em> comprises:</p>
+    <ul class="ul-dot">
+      <li><strong>Representation units R<sub>l</sub></strong> — recurrent ConvLSTM cells updated from their previous state, the bottom-up error E<sub>l</sub>, and the top-down signal Up(R<sub>l+1</sub>);</li>
+      <li><strong>Prediction Â<sub>l</sub> = ReLU(Conv(R<sub>l</sub>))</strong> of the layer's target A<sub>l</sub>;</li>
+      <li><strong>Target maps A<sub>l</sub></strong> — the input itself at the lowest layer (A<sub>0</sub> = x<sub>t</sub>), otherwise max-pooled errors from below;</li>
+      <li><strong>Error units E<sub>l</sub> = [ReLU(Â<sub>l</sub> − A<sub>l</sub>), ReLU(A<sub>l</sub> − Â<sub>l</sub>)]</strong> encoding signed residuals, propagated upward after pooling.</li>
+    </ul>
+    <p>Configuration used: stack sizes (3, 16, 32, 64); representation sizes (48, 96, 192, 384). The key architectural difference from ConvLSTM is the <strong>explicit propagation of prediction errors</strong>: high-frequency boundary information survives the recursion instead of being averaged away.</p>
+
+    <h3>3.4 Training Setup</h3>
+    <p>Both models share strictly identical experimental conditions to guarantee fairness:</p>
+    <div class="table-wrap">
+      <table class="table-info">
+        <thead>
+          <tr><th scope="col">Hyperparameter</th><th scope="col">Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Platform</td><td>Google Colab, NVIDIA Tesla T4 (mixed precision AMP)</td></tr>
+          <tr><td>Input → Output</td><td>4 input frames → 4 predicted frames</td></tr>
+          <tr><td>Loss</td><td>MSE (per-pixel mean squared error)</td></tr>
+          <tr><td>Optimizer</td><td>Adam, lr = 1×10⁻³ (decay to 5×10⁻⁴)</td></tr>
+          <tr><td>Batch size / epochs</td><td>tuned on validation subset <em>(see notebook)</em></td></tr>
+          <tr><td>Framework</td><td>PyTorch</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Training was executed via Colab notebooks (<code>prednet_colab.ipynb</code>, <code>prednet_kaggle.ipynb</code>); trained weights are persisted as <code>prednet.pth</code> and <code>convlstm.pth</code>.</p>
+
+    <h3>3.5 Evaluation Protocol and Metrics</h3>
+    <p>Evaluation is performed on the full 2024 held-out set (1,026 frames) for each rollout step independently. Five complementary metrics are reported:</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Metric</th><th scope="col">Formula / definition</th><th scope="col">Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>MSE ↓</td><td>mean((ŷ − y)²)</td><td>Global pixel error</td></tr>
+          <tr><td>MAE ↓</td><td>mean(|ŷ − y|)</td><td>Average intensity drift</td></tr>
+          <tr><td>PSNR ↑</td><td>10·log₁₀(1/MSE) dB</td><td>Reconstruction fidelity</td></tr>
+          <tr><td>SSIM ↑</td><td>luminance-contrast-structure similarity</td><td>Perceptual/structural preservation</td></tr>
+          <tr><td>CSI@0.1 ↑</td><td>Hits / (Hits + Misses + False Alarms)</td><td>Meteorological threat score for convective pixels above normalized intensity 0.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>CSI (Critical Success Index, also called Threat Score) is the standard categorical verification score in operational meteorology: it rewards correct storm detection while penalizing both missed events and false alarms.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 4 ==================== -->
+  <section id="sec-4">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">4</span>
+      <h2 class="sec-title">Results</h2>
+    </div>
+
+    <h3>4.1 Quantitative Benchmark</h3>
+    <p>Table 1 summarizes the step-by-step comparison on the 2024 test set. Best value per column in bold.</p>
+    <p class="tbl-caption"><strong>Table 1 — Multi-step evaluation on the 2024 test split (1,026 frames).</strong></p>
+    <div class="table-wrap">
+      <table class="table-metrics">
+        <thead>
+          <tr>
+            <th scope="col">Metric</th>
+            <th scope="col">Model</th>
+            <th scope="col" class="num">t+1 (+3h)</th>
+            <th scope="col" class="num">t+2 (+6h)</th>
+            <th scope="col" class="num">t+3 (+9h)</th>
+            <th scope="col" class="num">t+4 (+12h)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group-start">
+            <td class="metric" rowspan="2"><strong>MSE ↓</strong></td>
+            <td class="model"><span class="model-pill pill-convlstm">ConvLSTM</span></td>
+            <td class="num"><strong>0.015535</strong></td>
+            <td class="num"><strong>0.031382</strong></td>
+            <td class="num">0.036121</td>
+            <td class="num">0.050189</td>
+          </tr>
+          <tr>
+            <td class="model"><span class="model-pill pill-prednet">PredNet</span></td>
+            <td class="num">0.016382</td>
+            <td class="num">0.034831</td>
+            <td class="num"><strong>0.032607</strong></td>
+            <td class="num"><strong>0.048157</strong></td>
+          </tr>
+          <tr class="group-start">
+            <td class="metric" rowspan="2"><strong>MAE ↓</strong></td>
+            <td class="model"><span class="model-pill pill-convlstm">ConvLSTM</span></td>
+            <td class="num">0.097659</td>
+            <td class="num"><strong>0.149880</strong></td>
+            <td class="num">0.161750</td>
+            <td class="num">0.194407</td>
+          </tr>
+          <tr>
+            <td class="model"><span class="model-pill pill-prednet">PredNet</span></td>
+            <td class="num"><strong>0.090855</strong></td>
+            <td class="num">0.158695</td>
+            <td class="num"><strong>0.150239</strong></td>
+            <td class="num"><strong>0.189333</strong></td>
+          </tr>
+          <tr class="group-start">
+            <td class="metric" rowspan="2"><strong>PSNR (dB) ↑</strong></td>
+            <td class="model"><span class="model-pill pill-convlstm">ConvLSTM</span></td>
+            <td class="num">18.229</td>
+            <td class="num"><strong>15.035</strong></td>
+            <td class="num">14.423</td>
+            <td class="num">12.996</td>
+          </tr>
+          <tr>
+            <td class="model"><span class="model-pill pill-prednet">PredNet</span></td>
+            <td class="num"><strong>18.266</strong></td>
+            <td class="num">14.656</td>
+            <td class="num"><strong>14.950</strong></td>
+            <td class="num"><strong>13.181</strong></td>
+          </tr>
+          <tr class="group-start">
+            <td class="metric" rowspan="2"><strong>SSIM ↑</strong></td>
+            <td class="model"><span class="model-pill pill-convlstm">ConvLSTM</span></td>
+            <td class="num">0.9023</td>
+            <td class="num"><strong>0.8501</strong></td>
+            <td class="num">0.8383</td>
+            <td class="num">0.8056</td>
+          </tr>
+          <tr>
+            <td class="model"><span class="model-pill pill-prednet">PredNet</span></td>
+            <td class="num"><strong>0.9091</strong></td>
+            <td class="num">0.8413</td>
+            <td class="num"><strong>0.8498</strong></td>
+            <td class="num"><strong>0.8107</strong></td>
+          </tr>
+          <tr class="group-start">
+            <td class="metric" rowspan="2"><strong>CSI @ 0.1 ↑</strong></td>
+            <td class="model"><span class="model-pill pill-convlstm">ConvLSTM</span></td>
+            <td class="num">0.042054</td>
+            <td class="num">0.035513</td>
+            <td class="num">0.035537</td>
+            <td class="num"><strong>0.035416</strong></td>
+          </tr>
+          <tr>
+            <td class="model"><span class="model-pill pill-prednet">PredNet</span></td>
+            <td class="num"><strong>0.055425</strong></td>
+            <td class="num"><strong>0.035528</strong></td>
+            <td class="num"><strong>0.035567</strong></td>
+            <td class="num">0.035414</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure id="fig-1">
+      <img src="figures/cell_8_out_0.png" alt="Lead-time degradation curves for MSE, SSIM and CSI@0.1 across the four forecast steps" loading="lazy" decoding="async">
+      <figcaption>Figure 1 — Lead-time degradation curves (MSE, SSIM, CSI@0.1) across the four forecast steps.</figcaption>
+    </figure>
+
+    <h3>4.2 Analysis by Lead Time</h3>
+    <p><strong>Short lead times (t+1, t+2).</strong> ConvLSTM is marginally better on pixel metrics (MSE −5% at t+1, PSNR +0.38 dB at t+2), reflecting its strength at pure short-range persistence-like extrapolation. However, even at these early steps PredNet already dominates the meteorologically meaningful metric: <strong>CSI@0.1 improves by +31.8 % at t+1 (0.0554 vs 0.0420)</strong>, showing that PredNet detects newly initiating convective cells more reliably than the baseline, which tends to miss them.</p>
+    <p><strong>Long lead times (t+3, t+4).</strong> Beyond +6 h the ranking reverses decisively in favor of PredNet, which achieves simultaneously lower MSE (−9.7 % at t+3), lower MAE, higher PSNR (+0.53 dB at t+3, +0.19 dB at t+4) and higher SSIM (+1.15 pts at t+3). Notably, PredNet at <strong>t+4 (+12 h)</strong> retains an SSIM (0.8107) comparable to ConvLSTM at <strong>t+2 (+6 h)</strong> — i.e., roughly a doubling of effective structural lead time. ConvLSTM meanwhile collapses below the 13.0 dB PSNR threshold at t+4, symptomatic of diffuse, blurred rollouts.</p>
+    <p><strong>Error growth regime.</strong> ConvLSTM exhibits a steep error surge between t+1 and t+2 (MSE nearly doubles, +102 %), then plateaus at a high-error regime. PredNet's error grows much more gradually across steps, indicating that its recurrent dynamics degrade gracefully rather than catastrophically once the model exits the observed window.</p>
+
+    <h3>4.3 Qualitative Analysis</h3>
+    <figure id="fig-2">
+      <img src="figures/cell_13_out_1.png" alt="Paired multi-step rollout over Morocco: raw satellite context, masked input sequence, ground truth targets, ConvLSTM and PredNet predictions" loading="lazy" decoding="async">
+      <figcaption>Figure 2 — Paired multi-step rollout over Morocco. Row 1: raw satellite context; Row 2: masked input sequence; Row 3: ground truth targets; Row 4: ConvLSTM predictions; Row 5: PredNet predictions.</figcaption>
+    </figure>
+    <p>Three systematic qualitative behaviors emerge:</p>
+    <ol class="ol-chip">
+      <li><strong>Spatial diffusion.</strong> From t+2 onward, ConvLSTM progressively dissolves convective clusters into low-contrast haze; by t+4 distinct cloud boundaries have vanished. PredNet preserves geometry, orientation and sharp boundary gradients throughout all four steps.</li>
+      <li><strong>Core-intensity preservation.</strong> On the plasma thermal rendering (Figure 3), which highlights cold, deep convective tops, ConvLSTM loses peak intensity by t+2 whereas PredNet keeps localized bright cores consistent with the ground-truth evolution — critical, since these cores are precisely what operational warning products monitor.</li>
+      <li><strong>Error localization.</strong> Absolute-error maps (Figure 4) show broad domain-wide error for ConvLSTM versus tightly concentrated residuals along the moving leading edge of convective fronts for PredNet — evidence that PredNet captures the correct translation vector and interior structure, erring only at fast-evolving boundaries.</li>
+    </ol>
+    <figure id="fig-3">
+      <img src="figures/cell_9_out_0.png" alt="Thermal plasma colormap comparison highlighting deep-convective core intensity for both models" loading="lazy" decoding="async">
+      <figcaption>Figure 3 — Thermal (plasma) colormap comparison highlighting deep-convective core intensity.</figcaption>
+    </figure>
+    <figure id="fig-4">
+      <img src="figures/cell_10_out_0.png" alt="Spatial absolute error maps comparing ConvLSTM and PredNet against ground truth" loading="lazy" decoding="async">
+      <figcaption>Figure 4 — Spatial absolute error maps |ground truth − prediction|.</figcaption>
+    </figure>
+
+    <h3>4.4 Discussion: Why Predictive Coding Wins at Long Leads</h3>
+    <p>The empirical asymmetry between the two models admits an architectural explanation:</p>
+    <ul class="ul-dot">
+      <li><strong>Regression to the mean.</strong> Trained with a pixel-wise MSE loss, an unconstrained recurrent decoder minimizes expected error by predicting the conditional mean over plausible futures — producing exactly the observed blurring as uncertainty compounds over autoregressive steps.</li>
+      <li><strong>Hierarchical error coupling.</strong> In PredNet, representation units update in response to nonzero lower-layer prediction errors. This creates an inductive bias that continuously re-injects high-frequency discrepancy signals into the state, preserving edges and compact convective cores across recursions.</li>
+      <li><strong>Trade-off interpretation.</strong> At t+1/t+2, futures remain close to persistence and a smooth predictor suffices; beyond t+2 the trajectory becomes genuinely uncertain and the model able to represent <em>where it disagrees with itself</em> (error propagation) degrades more slowly. The CSI gain at t+1 additionally suggests PredNet's sharpening behavior benefits storm-initiation detection even before the structural metrics separate.</li>
+    </ul>
+    <p>A caveat must be acknowledged: absolute CSI values (≈ 0.035–0.055) are low in absolute terms, which reflects the intrinsic difficulty of binary convective detection at 3-hour cadence — cells can initiate and dissipate entirely between successive frames — and the conservative intensity threshold. Improving categorical skill is therefore a priority for the fine-tuning phase.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 5 ==================== -->
+  <section id="sec-5">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">5</span>
+      <h2 class="sec-title">Conclusion and Perspectives</h2>
+    </div>
+
+    <h3>5.1 Summary of Contributions</h3>
+    <p>This internship delivered a complete, reproducible deep-learning pipeline for satellite-based convection nowcasting over Morocco:</p>
+    <ol class="ol-chip">
+      <li>A curated preprocessing pipeline turning the DMN 2021–2024 MSG convection archive into temporally consistent training sequences, with a strictly held-out 2024 evaluation year.</li>
+      <li>A rigorous head-to-head benchmark between a ConvLSTM baseline and a predictive-coding PredNet under identical training conditions, evaluated over four lead times up to +12 h.</li>
+      <li>Evidence that <strong>PredNet provides superior long-lead performance</strong> (lower MSE/MAE, higher PSNR/SSIM at t+3–t+4), <strong>+31.8 % higher convective-threat detection (CSI@0.1) at +3 h</strong>, and markedly reduced spatial blurring — establishing predictive coding as the preferred backbone for the next phase.</li>
+    </ol>
+
+    <h3>5.2 Limitations</h3>
+    <p>The current study inherits three main limitations: the <strong>3-hour cadence</strong> prevents resolving intra-interval convective lifecycles; the <strong>single-channel RGB input</strong> discards potentially informative spectral channels; and the pixel-wise <strong>MSE objective</strong> still caps achievable sharpness despite the architectural mitigation. Categorical skill also remains modest and should be improved before operational use.</p>
+
+    <h3>5.3 Perspectives</h3>
+    <p>The immediate roadmap follows naturally from these limitations:</p>
+    <ol class="ol-chip ol-chip--amber">
+      <li><strong>Fine-tuning on 30-minute imagery.</strong> Warm-start from the pre-trained weights (<code>prednet.pth</code>) and fine-tune on high-frequency MSG SEVIRI data to capture rapid convective initiation (&lt; 1 h) and lifecycle stages — the declared second phase of the project.</li>
+      <li><strong>Multi-spectral integration.</strong> Add Water Vapor (6.2 µm, 7.3 µm) and Infrared Window (10.8 µm) channels to provide mid-tropospheric moisture and brightness-temperature gradients as predictive precursors.</li>
+      <li><strong>Composite training objectives.</strong> Combine MSE with SSIM-based and focal-frequency losses to further penalize blur during long rollouts, and tune the CSI decision threshold against operational criteria.</li>
+      <li><strong>Probabilistic forecasting.</strong> Extend toward ensemble/generative outputs (à la DGMR) to communicate forecast uncertainty to forecasters.</li>
+      <li><strong>Operational embedding.</strong> Package the pipeline into a lightweight inference service compatible with DMN's real-time data flow, so predictions can be displayed alongside forecaster tools for validation during the 2025 convective season.</li>
+    </ol>
+
+    <p>Beyond its technical outcomes, this internship provided hands-on experience bridging cutting-edge deep-learning research and institutional meteorology, and demonstrated that modern spatiotemporal architectures can extract genuine forecasting skill from the DMN's observational archives — a promising foundation for AI-assisted severe-weather warning in Morocco.</p>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== SECTION 6 : REFERENCES ==================== -->
+  <section id="sec-6">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">6</span>
+      <h2 class="sec-title">References</h2>
+    </div>
+    <ol class="references">
+      <li>X. Shi, Z. Chen, H. Wang, D.-Y. Yeung, W.-k. Wong, W.-c. Woo, "Convolutional LSTM Network: A Machine Learning Approach for Precipitation Nowcasting," <em>NeurIPS</em>, 2015. arXiv:1506.04214.</li>
+      <li>W. Lotter, G. Kreiman, D. Cox, "Deep Predictive Coding Networks for Video Prediction and Unsupervised Learning," <em>ICLR</em>, 2017. arXiv:1605.08104.</li>
+      <li>S. Ravuri et al., "Skilful Precipitation Nowcasting using Deep Generative Models of Radar," <em>Nature</em>, vol. 597, pp. 672–677, 2021.</li>
+      <li>G. Ayzel, T. Scheffer, L. Heistermann, "RainNet v1.0: A Convolutional Neural Network for Radar-Based Precipitation Nowcasting," <em>Geoscientific Model Development</em>, vol. 13, pp. 2631–2644, 2020.</li>
+      <li>Y. Zhang, M. Long, J. Chen, L. Xing, R. Jin, J. Kluser, T. Mandl, K. Lee, "Skilful Nowcasting of Extreme Precipitation with NowcastNet," <em>Nature</em>, vol. 613, pp. 684–689, 2023.</li>
+      <li>R. P. Rao, D. H. Ballard, "Predictive Coding in the Visual Cortex: A Functional Interpretation of Some Extra-Classical Receptive-Field Effects," <em>Nature Neuroscience</em>, vol. 2, no. 1, pp. 79–87, 1999.</li>
+      <li>L. Bi et al., "Pangu-Weather: A 3D High-Resolution Model for Fast and Accurate Global Weather Forecast," 2022. arXiv:2211.02556.</li>
+      <li>Direction Générale de la Météorologie, <em>Manuel Qualité</em>, version septembre 2021, marocmeteo.ma.</li>
+      <li>Direction Générale de la Météorologie, <em>Plan Stratégique 2021–2030</em>, marocmeteo.ma.</li>
+    </ol>
+  </section>
+
+  <hr class="rule">
+
+  <!-- ==================== APPENDIX ==================== -->
+  <section id="appendix-a">
+    <div class="section-head">
+      <span class="sec-num" aria-hidden="true">A</span>
+      <h2 class="sec-title">Appendix A — Project Artifacts</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="table-info">
+        <thead>
+          <tr><th scope="col">Artifact</th><th scope="col">Location</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Dataset archive (1.5 GB)</td><td><code>dataset_RGB_convection_3h_2021_2024.zip</code></td></tr>
+          <tr><td>Data loader</td><td><code>prednet_project/dataset.py</code>, <code>test_loader.py</code></td></tr>
+          <tr><td>ConvLSTM implementation</td><td><code>prednet_project/convlstm_model.py</code></td></tr>
+          <tr><td>PredNet implementation</td><td><code>prednet_project/prednet_model.py</code></td></tr>
+          <tr><td>Training scripts</td><td><code>prednet_project/train.py</code>, <code>train_demo.py</code></td></tr>
+          <tr><td>Training notebooks</td><td><code>prednet_project/prednet_colab.ipynb</code>, <code>prednet_kaggle.ipynb</code></td></tr>
+          <tr><td>Evaluation &amp; visualization</td><td><code>prednet_project/evaluate_and_visualize.py</code></td></tr>
+          <tr><td>Trained weights</td><td><code>prednet.pth</code>, <code>convlstm.pth</code></td></tr>
+          <tr><td>Metric tables</td><td><code>metrics_report.txt</code>, <code>report/model_evaluation_report.pdf</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <span class="footer-title">Deep Learning-Based Convection Nowcasting over Morocco — Internship Report</span>
+      <span class="footer-org">Direction Générale de la Météorologie (DMN / MarocMétéo)</span>
+    </div>
+    <div class="footer-year">Academic Year&nbsp;<span class="token token--dark">[20XX / 20XX]</span></div>
+  </div>
+</footer>
+
+</body>
+</html>

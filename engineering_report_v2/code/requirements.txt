@@ -1,0 +1,15 @@
+# Convection nowcasting — MSG SEVIRI benchmark (engineering rebuild)
+#
+# Install CPU-only for local checking:
+#   pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+#   pip install -r requirements.txt
+#
+# On Kaggle/Colab (Tesla T4), install the CUDA build instead:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+
+torch>=2.0
+torchvision>=0.15
+numpy>=1.24
+Pillow>=9.0
+scipy>=1.10
+matplotlib>=3.6
